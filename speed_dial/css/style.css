@@ -1,0 +1,656 @@
+
+/* =====================================
+   GENERAL
+===================================== */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background:
+        radial-gradient(ellipse at 50% 0%, #303b59, transparent 65%),
+        #171923;
+    color: white;
+}
+
+.container {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 35px;
+}
+
+
+/* =====================================
+   HEADER
+===================================== */
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 35px;
+}
+
+.logo {
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.logo span {
+    color: #829cff;
+}
+
+.settings {
+    padding: 11px 18px;
+    border: 1px solid #414b68;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #39435d, #252c40);
+    color: white;
+    cursor: pointer;
+
+    box-shadow:
+        0 4px 0 #151a29,
+        0 6px 12px rgba(0,0,0,.3),
+        inset 0 1px 2px rgba(255,255,255,.2);
+}
+
+
+/* =====================================
+   GROUPS
+===================================== */
+
+.groups {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 35px;
+}
+
+.group {
+    padding: 11px 22px;
+    border: 1px solid #414b68;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #343d56, #242b40);
+    color: #c0c9e3;
+    cursor: pointer;
+
+    box-shadow:
+        0 4px 0 #151a29,
+        0 6px 10px rgba(0,0,0,.3),
+        inset 0 1px 2px rgba(255,255,255,.15);
+
+    transition: filter .2s;
+}
+
+.group:hover {
+    filter: brightness(1.15);
+}
+
+.group.active {
+    background: linear-gradient(145deg, #819aff, #4967d2);
+    color: white;
+
+    box-shadow:
+        0 4px 0 #293b83,
+        0 7px 13px rgba(0,0,0,.4),
+        inset 0 1px 2px rgba(255,255,255,.35);
+}
+
+
+/* =====================================
+   BOOKMARK GRID
+===================================== */
+
+.bookmarks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 25px;
+    padding: 5px 3px 15px;
+
+    width: 100%;
+    align-items: start;
+}
+
+/* Кожна плитка займає тільки свою комірку */
+
+.bookmarks > .bookmark,
+.bookmarks > .add {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    aspect-ratio: 1.15 / 1;
+}
+
+
+/* =====================================
+   FVD STYLE — 3D TILES
+===================================== */
+
+.bookmark,
+.add {
+    position: relative;
+    isolation: isolate;
+
+    width: 100%;
+    min-width: 0;
+    aspect-ratio: 1.15 / 1;
+
+    overflow: hidden;
+    border-radius: 19px;
+
+    border: 1px solid rgba(190, 210, 255, .55);
+
+    background:
+        linear-gradient(
+            145deg,
+            #526486 0%,
+            #354765 45%,
+            #202b43 100%
+        );
+
+    box-shadow:
+        0 7px 0 #111827,
+        0 12px 22px rgba(0,0,0,.48),
+        inset 0 1px 2px rgba(255,255,255,.55),
+        inset 0 -4px 8px rgba(0,0,0,.4);
+
+    transition:
+        transform .25s ease,
+        box-shadow .25s ease;
+}
+
+.bookmark:hover,
+.add:hover {
+    transform: translateY(-5px);
+
+    box-shadow:
+        0 10px 0 #111827,
+        0 19px 28px rgba(0,0,0,.55),
+        inset 0 1px 3px rgba(255,255,255,.6),
+        inset 0 -4px 8px rgba(0,0,0,.4);
+}
+
+
+/* =====================================
+   BOOKMARK LINK
+===================================== */
+
+.bookmark-link {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+
+    display: block;
+    overflow: hidden;
+
+    border-radius: inherit;
+
+    color: white;
+    text-decoration: none;
+}
+
+
+/* =====================================
+   BOOKMARK IMAGE
+===================================== */
+
+.bookmark-thumbnail {
+    position: absolute;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    display: block;
+
+    object-fit: cover;
+    object-position: center;
+
+    z-index: 0;
+}
+
+
+/* =====================================
+   CONVEX LIGHTING EFFECT
+===================================== */
+
+/* Центральне опукле освітлення */
+
+.bookmark-link::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+
+    pointer-events: none;
+
+    background:
+        radial-gradient(
+            ellipse 75% 55% at 50% 20%,
+            rgba(255,255,255,.38) 0%,
+            rgba(255,255,255,.19) 28%,
+            rgba(255,255,255,.06) 55%,
+            transparent 78%
+        );
+
+    box-shadow:
+        inset 0 2px 4px rgba(255,255,255,.65),
+        inset 0 0 12px rgba(255,255,255,.12);
+}
+
+/* Вигнуті краї */
+
+.bookmark-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+
+    pointer-events: none;
+
+    border-radius: inherit;
+
+    background:
+        radial-gradient(
+            ellipse 100% 100% at 50% 45%,
+            transparent 48%,
+            rgba(0,0,0,.08) 75%,
+            rgba(0,0,0,.38) 100%
+        ),
+        linear-gradient(
+            90deg,
+            rgba(0,0,0,.25),
+            transparent 8%,
+            transparent 92%,
+            rgba(0,0,0,.25)
+        ),
+        linear-gradient(
+            to bottom,
+            rgba(255,255,255,.16),
+            transparent 12%,
+            transparent 85%,
+            rgba(0,0,0,.25)
+        );
+
+    box-shadow:
+        inset 0 0 2px 1px rgba(255,255,255,.5),
+        inset 0 0 16px rgba(0,0,0,.2);
+}
+
+
+/* =====================================
+   BOOKMARK OVERLAY
+===================================== */
+
+.bookmark-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+
+    background: linear-gradient(
+        to bottom,
+        rgba(0,0,0,.02) 25%,
+        rgba(0,0,0,.08) 50%,
+        rgba(0,0,0,.85) 100%
+    );
+}
+
+
+/* =====================================
+   BOOKMARK TITLE
+===================================== */
+
+.bookmark-title {
+    position: absolute;
+    z-index: 4;
+
+    bottom: 0;
+    left: 0;
+    right: 0;
+
+    padding: 25px 10px 13px;
+
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: white;
+
+    overflow-wrap: anywhere;
+    text-shadow: 0 2px 5px rgba(0,0,0,.9);
+}
+
+
+/* =====================================
+   ADD TILE
+===================================== */
+
+.add {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    color: #d3e0ff;
+    font-size: 48px;
+    cursor: pointer;
+}
+
+.add::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+
+    background: radial-gradient(
+        ellipse at 50% 20%,
+        rgba(255,255,255,.35),
+        transparent 65%
+    );
+
+    pointer-events: none;
+}
+
+.add::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+
+    border-radius: inherit;
+
+    box-shadow:
+        inset 0 2px 4px rgba(255,255,255,.5),
+        inset 0 -5px 12px rgba(0,0,0,.35);
+
+    pointer-events: none;
+}
+
+.add:hover {
+    border-color: #91a8ff;
+    filter: brightness(1.15);
+}
+
+
+/* =====================================
+   MODAL
+===================================== */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+
+    display: none;
+    align-items: center;
+    justify-content: center;
+
+    padding: 20px;
+
+    background: rgba(5,8,16,.8);
+    backdrop-filter: blur(7px);
+}
+
+.modal-overlay.visible {
+    display: flex;
+}
+
+.modal {
+    width: 100%;
+    max-width: 460px;
+
+    max-height: 90vh;
+    overflow-y: auto;
+
+    padding: 28px;
+
+    border: 1px solid #495575;
+    border-radius: 22px;
+
+    background: linear-gradient(145deg, #303a54, #1d2436);
+
+    box-shadow:
+        0 25px 70px rgba(0,0,0,.65),
+        inset 0 1px 2px rgba(255,255,255,.15);
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.modal-header h2 {
+    margin: 0;
+    font-size: 22px;
+}
+
+.modal-close {
+    border: none;
+    background: transparent;
+    color: #b8c4df;
+    font-size: 29px;
+    cursor: pointer;
+}
+
+.modal label {
+    display: block;
+    margin: 16px 0 8px;
+    color: #c5cee5;
+    font-size: 14px;
+}
+
+.modal input,
+.modal select {
+    width: 100%;
+    padding: 13px 14px;
+
+    border: 1px solid #46516f;
+    border-radius: 10px;
+
+    outline: none;
+
+    background: #1c2437;
+    color: white;
+    font-size: 14px;
+}
+
+.modal input:focus,
+.modal select:focus {
+    border-color: #829cff;
+}
+
+
+/* =====================================
+   PREVIEW TILE
+===================================== */
+
+.preview-label {
+    margin: 22px 0 12px;
+    color: #c5cee5;
+    font-size: 14px;
+}
+
+.preview-tile {
+    position: relative;
+
+    width: 100%;
+    aspect-ratio: 1.15 / 1;
+
+    overflow: hidden;
+    border-radius: 17px;
+
+    background: #222b41;
+
+    box-shadow:
+        0 6px 0 #141a29,
+        0 10px 18px rgba(0,0,0,.4),
+        inset 0 1px 3px rgba(255,255,255,.3);
+}
+
+.preview-tile img {
+    position: absolute;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+    display: none;
+}
+
+.preview-overlay {
+    position: absolute;
+    inset: 0;
+
+    background: linear-gradient(
+        to bottom,
+        transparent 30%,
+        rgba(0,0,0,.85)
+    );
+}
+
+.preview-tile span {
+    position: absolute;
+    z-index: 2;
+
+    bottom: 13px;
+    left: 10px;
+    right: 10px;
+
+    color: white;
+    font-weight: 600;
+    text-align: center;
+
+    text-shadow: 0 2px 5px black;
+}
+
+
+/* =====================================
+   MODAL ACTIONS
+===================================== */
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 28px;
+}
+
+.modal-actions button {
+    padding: 12px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.cancel-btn {
+    border: 1px solid #596581;
+    background: #303a52;
+    color: white;
+}
+
+.save-btn {
+    border: 1px solid #829cff;
+    background: linear-gradient(145deg, #819aff, #4967d2);
+    color: white;
+    font-weight: 600;
+
+    box-shadow: 0 4px 0 #293b83;
+}
+
+
+/* =====================================
+   CONTEXT MENU
+===================================== */
+
+.context-menu {
+    position: fixed;
+    z-index: 2000;
+
+    display: none;
+    min-width: 190px;
+    padding: 6px;
+
+    background: linear-gradient(145deg, #343e59, #20283c);
+
+    border: 1px solid #596784;
+    border-radius: 12px;
+
+    box-shadow:
+        0 10px 30px rgba(0,0,0,.55),
+        inset 0 1px 2px rgba(255,255,255,.15);
+}
+
+.context-menu.visible {
+    display: block;
+}
+
+.context-menu button {
+    display: block;
+    width: 100%;
+    padding: 11px 13px;
+
+    border: none;
+    border-radius: 7px;
+
+    background: transparent;
+    color: #e5eafa;
+
+    text-align: left;
+    font-size: 14px;
+
+    cursor: pointer;
+}
+
+.context-menu button:hover {
+    background: rgba(255,255,255,.1);
+}
+
+.context-menu button.danger {
+    color: #ff8585;
+}
+
+.context-divider {
+    height: 1px;
+    margin: 5px 4px;
+    background: #4b5873;
+}
+
+
+/* =====================================
+   RESPONSIVE
+===================================== */
+
+@media (max-width: 600px) {
+
+    .container {
+        padding: 25px 18px;
+    }
+
+    .bookmarks {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+    }
+}
+
+/* =========================================
+   REFLECTION — віддзеркалення плиток
+   ========================================= */
+
+.bookmark {
+    -webkit-box-reflect: below 4px
+        linear-gradient(
+            to bottom,
+            transparent 0%,
+            rgba(0, 0, 0, 0.015) 20%,
+            rgba(0, 0, 0, 0.035) 50%,
+            rgba(0, 0, 0, 0.065) 85%,
+            rgba(0, 0, 0, 0.08) 100%
+        );
+}

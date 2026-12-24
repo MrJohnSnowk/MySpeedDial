@@ -1,0 +1,85 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Speed Dial</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="container">
+
+    <header class="header">
+        <div class="logo">My <span>Speed Dial</span></div>
+        <button class="settings" id="settingsButton">⚙ Налаштування</button>
+    </header>
+
+    <!-- GROUPS -->
+    <nav class="groups" id="groups"></nav>
+
+    <!-- BOOKMARKS -->
+    <main class="bookmarks" id="bookmarks"></main>
+
+</div>
+
+<!-- ADD / EDIT MODAL -->
+<div class="modal-overlay" id="bookmarkModal">
+    <div class="modal">
+
+        <div class="modal-header">
+            <h2 id="modalTitle">Нова закладка</h2>
+            <button type="button" class="modal-close" id="closeModal">×</button>
+        </div>
+
+        <form id="bookmarkForm">
+
+            <label for="bookmarkTitle">Назва сайту</label>
+            <input type="text" id="bookmarkTitle"
+                   placeholder="Наприклад, YouTube" required>
+
+            <label for="bookmarkUrl">Адреса сайту</label>
+            <input type="url" id="bookmarkUrl"
+                   placeholder="https://youtube.com" required>
+
+            <label for="bookmarkImage">Посилання на зображення</label>
+            <input type="url" id="bookmarkImage"
+                   placeholder="https://example.com/image.jpg">
+
+            <div class="preview-label">Попередній перегляд</div>
+
+            <div class="preview-tile">
+                <img id="previewImage" alt="">
+                <div class="preview-overlay"></div>
+                <span id="previewTitle">Назва сайту</span>
+            </div>
+
+            <label for="bookmarkGroup">Група</label>
+            <select id="bookmarkGroup"></select>
+
+            <div class="modal-actions">
+                <button type="button" class="cancel-btn" id="cancelModal">
+                    Скасувати
+                </button>
+                <button type="submit" class="save-btn">
+                    Зберегти
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<!-- CONTEXT MENU -->
+<div class="context-menu" id="contextMenu">
+    <button data-action="open">↗ Відкрити</button>
+    <button data-action="edit">✎ Редагувати</button>
+    <div class="context-divider"></div>
+    <button data-action="delete" class="danger">✕ Видалити</button>
+</div>
+
+<script src="js/app.js"></script>
+
+</body>
+</html>
