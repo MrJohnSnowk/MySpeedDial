@@ -276,3 +276,6 @@ button { color: inherit; }
   padding: 0;
   color: var(--muted);
 }
+
+
+.group-control{display:inline-flex;align-items:stretch;gap:5px}.group-open-all{width:36px;border:1px solid var(--border);border-radius:10px;background:var(--surface-raised);color:var(--muted);cursor:pointer;font-size:17px;transition:.2s}.group-open-all:hover{color:var(--text);border-color:var(--accent);transform:translateY(-2px)}.subgroups{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:-17px 0 28px 14px;padding:12px 0 0 15px;border-left:2px solid var(--accent)}.subgroups[hidden]{display:none}.subgroup-direct,.subgroup-add-button{border-style:dashed}
