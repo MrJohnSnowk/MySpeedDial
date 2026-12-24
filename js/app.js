@@ -399,10 +399,11 @@
     open.addEventListener("click", () => { hideGroupContextMenu(); if (group.parentId) openSubgroupSites(groupId); else openGroupSites(groupId); });
     groupContextMenu.appendChild(open);
     groupContextMenu.hidden = false;
+    groupContextMenu.classList.add("visible");
     groupContextMenu.style.left = Math.max(8, Math.min(x, window.innerWidth - 230)) + "px";
     groupContextMenu.style.top = Math.max(8, Math.min(y, window.innerHeight - groupContextMenu.offsetHeight - 8)) + "px";
   }
-  function hideGroupContextMenu() { groupContextMenu.hidden = true; }
+  function hideGroupContextMenu() { groupContextMenu.hidden = true; groupContextMenu.classList.remove("visible"); }
   document.addEventListener("click", event => { if (!groupContextMenu.contains(event.target)) hideGroupContextMenu(); });
   document.addEventListener("keydown", event => { if (event.key === "Escape") hideGroupContextMenu(); });
   window.addEventListener("resize", hideGroupContextMenu);
