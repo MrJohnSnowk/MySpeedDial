@@ -47,8 +47,8 @@ button { color: inherit; }
 .bookmarks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-width)), 1fr)); gap: var(--tile-gap); align-items: start; padding: 4px 3px 28px; }
 .bookmarks.fixed-columns { grid-template-columns: repeat(var(--tile-columns), minmax(0, 1fr)); }
 .bookmark, .add-tile { position: relative; width: 100%; min-width: 0; aspect-ratio: var(--tile-ratio) / 1; border-radius: var(--tile-radius); }
-.bookmark { isolation: isolate; overflow: hidden; border: 1px solid rgba(190, 210, 255, .48); background: linear-gradient(145deg, #526486, #202b43); box-shadow: 0 7px 0 #111827, 0 12px 22px rgba(0,0,0,.38), inset 0 1px 2px rgba(255,255,255,.48), inset 0 -4px 8px rgba(0,0,0,.35); transition: transform .2s, box-shadow .2s, opacity .2s; }
-.bookmark:hover { transform: translateY(-4px); box-shadow: 0 10px 0 #111827, 0 18px 26px rgba(0,0,0,.46), inset 0 1px 3px rgba(255,255,255,.5); }
+.bookmark { isolation: isolate; overflow: hidden; border: 1px solid rgba(190, 210, 255, .48); background: linear-gradient(145deg, #526486, #202b43); box-shadow: 0 8px 24px rgba(0,0,0,.36), 0 18px 38px rgba(0,0,0,.22), inset 0 1px 2px rgba(255,255,255,.48), inset 0 -4px 8px rgba(0,0,0,.35); transition: transform .2s, box-shadow .2s, opacity .2s; }
+.bookmark:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(0,0,0,.4), 0 22px 46px rgba(0,0,0,.25), inset 0 1px 3px rgba(255,255,255,.5); }
 .bookmark.dragging { opacity: .35; transform: scale(.97); }
 .bookmark.drag-over { outline: 3px solid var(--accent); outline-offset: 4px; }
 .bookmark-link { position: absolute; inset: 0; z-index: 1; display: block; overflow: hidden; border-radius: inherit; color: white; text-decoration: none; }
@@ -235,7 +235,7 @@ button { color: inherit; }
 .bookmark:hover,
 .bookmark:focus-within {
   border-color: color-mix(in srgb, var(--accent) 72%, white 28%);
-  box-shadow: 0 10px 0 #111827, 0 18px 30px rgba(0,0,0,.44),
+  box-shadow: 0 12px 30px rgba(0,0,0,.4), 0 22px 46px rgba(0,0,0,.25),
     0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent),
     0 0 22px color-mix(in srgb, var(--accent) 22%, transparent),
     inset 0 1px 3px rgba(255,255,255,.5);
@@ -261,26 +261,13 @@ button { color: inherit; }
 }
 
 
-/* Compact add-group control at the end of the group tabs. */
+/* Compact add-group control: same typography and inactive-tab appearance. */
 .group-add-button {
-  display: inline-flex;
+  display: inline-grid;
   flex: 0 0 42px;
   width: 42px;
   height: 42px;
-  align-items: center;
-  justify-content: center;
-  padding: 0 0 4px;
-  font-family: Arial, sans-serif;
-  font-size: 24px;
-  line-height: 1;
+  place-items: center;
+  padding: 0;
   color: var(--muted);
-  border-style: dashed;
-}
-.group-add-button:hover {
-  color: var(--text);
-  border-color: var(--border);
-  background: var(--surface-raised);
-  box-shadow: 0 6px 16px rgba(0,0,0,.16);
-  transform: translateY(-2px);
-  filter: brightness(1.1);
 }
