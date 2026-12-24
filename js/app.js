@@ -275,6 +275,20 @@
     const allButton = makeGroupButton("all", "Усі");
     groupsElement.appendChild(allButton);
     state.groups.forEach(group => groupsElement.appendChild(makeGroupButton(group.id, group.name)));
+
+    const addButton = document.createElement("button");
+    addButton.type = "button";
+    addButton.id = "addGroupButton";
+    addButton.className = "group-tab group-add-button";
+    addButton.textContent = "+";
+    addButton.title = "Додати групу";
+    addButton.setAttribute("aria-label", "Додати групу");
+    addButton.addEventListener("click", () => {
+      openSettings();
+      showSettingsTab("groupsSettings");
+      $("newGroupName").focus();
+    });
+    groupsElement.appendChild(addButton);
   }
 
   function showDragHint(message) {
@@ -694,11 +708,6 @@
   }
   $("createGroupButton").addEventListener("click", createGroup);
   $("newGroupName").addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); createGroup(); } });
-  $("addGroupButton").addEventListener("click", () => {
-    openSettings();
-    showSettingsTab("groupsSettings");
-    $("newGroupName").focus();
-  });
 
   // BACKUP / RESTORE
   function exportBackup() {
