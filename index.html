@@ -1,85 +1,139 @@
-
 <!DOCTYPE html>
 <html lang="uk">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Speed Dial</title>
-    <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#171923">
+  <title>MySpeedDial</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-
-<div class="container">
-
+  <div class="page-shell">
     <header class="header">
-        <div class="logo">My <span>Speed Dial</span></div>
-        <button class="settings" id="settingsButton">⚙ Налаштування</button>
+      <a class="logo" href="./" aria-label="MySpeedDial — головна">My <span>SpeedDial</span></a>
+      <div class="header-actions">
+        <button class="button button-quiet" id="addGroupButton" type="button">＋ Група</button>
+        <button class="button button-primary" id="settingsButton" type="button">⚙ Налаштування</button>
+      </div>
     </header>
 
-    <!-- GROUPS -->
-    <nav class="groups" id="groups"></nav>
+    <nav class="groups" id="groups" aria-label="Групи сайтів"></nav>
+    <main>
+      <section class="bookmarks" id="bookmarks" aria-label="Плитки сайтів"></section>
+      <p class="empty-state" id="emptyState" hidden>У цій групі поки немає сайтів. Натисни «＋», щоб додати першу плитку.</p>
+    </main>
+    <footer class="footer">MySpeedDial <span>•</span> Твої сайти, твій простір</footer>
+  </div>
 
-    <!-- BOOKMARKS -->
-    <main class="bookmarks" id="bookmarks"></main>
-
-</div>
-
-<!-- ADD / EDIT MODAL -->
-<div class="modal-overlay" id="bookmarkModal">
-    <div class="modal">
-
-        <div class="modal-header">
-            <h2 id="modalTitle">Нова закладка</h2>
-            <button type="button" class="modal-close" id="closeModal">×</button>
+  <div class="modal-overlay" id="bookmarkModal" aria-hidden="true">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="bookmarkModalTitle">
+      <div class="modal-header">
+        <div><p class="eyebrow">КОЛЕКЦІЯ САЙТІВ</p><h2 id="bookmarkModalTitle">Нова плитка</h2></div>
+        <button class="icon-button" type="button" data-close="bookmarkModal" aria-label="Закрити">×</button>
+      </div>
+      <form id="bookmarkForm">
+        <label for="bookmarkTitle">Назва</label>
+        <input id="bookmarkTitle" name="title" type="text" maxlength="80" placeholder="Наприклад, YouTube" required>
+        <label for="bookmarkUrl">Адреса сайту</label>
+        <input id="bookmarkUrl" name="url" type="url" placeholder="https://youtube.com" required>
+        <label for="bookmarkImage">Посилання на мініатюру (необов'язково)</label>
+        <input id="bookmarkImage" name="imageUrl" type="url" placeholder="https://example.com/image.jpg">
+        <div class="preview-label">Попередній перегляд</div>
+        <div class="preview-tile" id="bookmarkPreview">
+          <img id="previewImage" alt="">
+          <div class="preview-overlay"></div><span id="previewTitle">Назва сайту</span>
         </div>
+        <label for="bookmarkGroup">Група</label>
+        <select id="bookmarkGroup" name="groupId"></select>
+        <div class="modal-actions">
+          <button class="button button-quiet" type="button" data-close="bookmarkModal">Скасувати</button>
+          <button class="button button-primary" type="submit">Зберегти плитку</button>
+        </div>
+      </form>
+    </section>
+  </div>
 
-        <form id="bookmarkForm">
+  <div class="modal-overlay" id="settingsModal" aria-hidden="true">
+    <section class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-header">
+        <div><p class="eyebrow">ПЕРСОНАЛІЗАЦІЯ</p><h2 id="settingsTitle">Налаштування</h2></div>
+        <button class="icon-button" type="button" data-close="settingsModal" aria-label="Закрити">×</button>
+      </div>
+      <form id="settingsForm">
+        <div class="settings-layout">
+          <aside class="settings-nav" aria-label="Розділи налаштувань">
+            <button type="button" class="settings-tab active" data-tab="appearance">Зовнішній вигляд</button>
+            <button type="button" class="settings-tab" data-tab="tiles">Плитки</button>
+            <button type="button" class="settings-tab" data-tab="groupsSettings">Групи</button>
+            <button type="button" class="settings-tab" data-tab="backup">Імпорт / експорт</button>
+          </aside>
+          <div class="settings-content">
+            <section class="settings-panel active" data-panel="appearance">
+              <h3>Зовнішній вигляд</h3>
+              <label for="themeSelect">Тема</label>
+              <select id="themeSelect"><option value="dark">Темна</option><option value="light">Світла</option></select>
+              <div class="field-grid">
+                <div><label for="backgroundColor">Колір фону</label><input id="backgroundColor" type="color"></div>
+                <div><label for="accentColor">Акцентний колір</label><input id="accentColor" type="color"></div>
+              </div>
+              <label for="backgroundImage">Фонове зображення (URL, необов'язково)</label>
+              <input id="backgroundImage" type="url" placeholder="https://example.com/background.jpg">
+              <p class="help-text">Фонове зображення та мініатюри завантажуються з указаних інтернет-адрес.</p>
+            </section>
 
-            <label for="bookmarkTitle">Назва сайту</label>
-            <input type="text" id="bookmarkTitle"
-                   placeholder="Наприклад, YouTube" required>
+            <section class="settings-panel" data-panel="tiles">
+              <h3>Плитки та розташування</h3>
+              <div class="field-grid">
+                <div><label for="tileWidth">Ширина плитки, px</label><input id="tileWidth" type="number" min="120" max="360" step="5"></div>
+                <div><label for="columns">Кількість колонок</label><select id="columns"><option value="0">Автоматично</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></div>
+                <div><label for="tileGap">Відстань між плитками, px</label><input id="tileGap" type="number" min="8" max="60" step="1"></div>
+                <div><label for="tileRadius">Заокруглення кутів, px</label><input id="tileRadius" type="number" min="0" max="40" step="1"></div>
+                <div><label for="pageWidth">Ширина сторінки, px</label><input id="pageWidth" type="number" min="600" max="2200" step="50"></div>
+                <div><label for="tileRatio">Пропорції плитки</label><select id="tileRatio"><option value="1.15">Трохи ширша</option><option value="1">Квадратна</option><option value="1.4">Широка</option><option value="0.85">Висока</option></select></div>
+              </div>
+              <label class="check-row"><input id="reflection" type="checkbox"> Легке віддзеркалення плиток</label>
+              <label class="check-row"><input id="showTileTitles" type="checkbox"> Показувати назви сайтів на плитках</label>
+            </section>
 
-            <label for="bookmarkUrl">Адреса сайту</label>
-            <input type="url" id="bookmarkUrl"
-                   placeholder="https://youtube.com" required>
+            <section class="settings-panel" data-panel="groupsSettings">
+              <h3>Керування групами</h3>
+              <p class="help-text">Створи власні категорії, перейменовуй їх або видаляй. Під час видалення групи її плитки буде перенесено до першої групи, що залишилася.</p>
+              <div class="group-create-row"><input id="newGroupName" type="text" maxlength="40" placeholder="Назва нової групи"><button class="button button-primary" id="createGroupButton" type="button">Додати</button></div>
+              <div id="groupManager" class="group-manager"></div>
+            </section>
 
-            <label for="bookmarkImage">Посилання на зображення</label>
-            <input type="url" id="bookmarkImage"
-                   placeholder="https://example.com/image.jpg">
+            <section class="settings-panel" data-panel="backup">
+              <h3>Резервна копія</h3>
+              <p class="help-text">JSON-файл містить групи, плитки, посилання на мініатюри та всі налаштування оформлення. Самі зображення в нього не копіюються.</p>
+              <div class="backup-card">
+                <div class="backup-icon">↓</div><div class="backup-copy"><strong>Експорт налаштувань</strong><span>Завантажити резервну копію у форматі JSON.</span></div>
+                <button class="button button-quiet" id="exportButton" type="button">Експортувати</button>
+              </div>
+              <div class="backup-card">
+                <div class="backup-icon">↑</div><div class="backup-copy"><strong>Імпорт налаштувань</strong><span>Відновити плитки та оформлення з JSON-файлу.</span></div>
+                <button class="button button-quiet" id="importButton" type="button">Вибрати файл</button>
+                <input id="importFile" type="file" accept=".json,application/json" hidden>
+              </div>
+              <p class="help-text">Імпорт замінить поточну конфігурацію. Перед заміною програма попросить підтвердження.</p>
+            </section>
+          </div>
+        </div>
+        <div class="modal-actions settings-actions">
+          <button class="button button-quiet" type="button" data-close="settingsModal">Закрити</button>
+          <button class="button button-primary" type="submit">Зберегти налаштування</button>
+        </div>
+      </form>
+    </section>
+  </div>
 
-            <div class="preview-label">Попередній перегляд</div>
-
-            <div class="preview-tile">
-                <img id="previewImage" alt="">
-                <div class="preview-overlay"></div>
-                <span id="previewTitle">Назва сайту</span>
-            </div>
-
-            <label for="bookmarkGroup">Група</label>
-            <select id="bookmarkGroup"></select>
-
-            <div class="modal-actions">
-                <button type="button" class="cancel-btn" id="cancelModal">
-                    Скасувати
-                </button>
-                <button type="submit" class="save-btn">
-                    Зберегти
-                </button>
-            </div>
-
-        </form>
-    </div>
-</div>
-
-<!-- CONTEXT MENU -->
-<div class="context-menu" id="contextMenu">
-    <button data-action="open">↗ Відкрити</button>
-    <button data-action="edit">✎ Редагувати</button>
+  <div class="context-menu" id="contextMenu">
+    <button type="button" data-action="edit">✎ Редагувати</button>
+    <button type="button" data-action="open">↗ Відкрити сайт</button>
     <div class="context-divider"></div>
-    <button data-action="delete" class="danger">✕ Видалити</button>
-</div>
+    <button type="button" data-action="delete" class="danger">× Видалити</button>
+  </div>
 
-<script src="js/app.js"></script>
-
+  <input id="quickImportFile" type="file" accept=".json,application/json" hidden>
+  <script src="js/app.js" defer></script>
 </body>
 </html>
