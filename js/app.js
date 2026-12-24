@@ -170,6 +170,9 @@
   let editingBookmarkId = null;
   let contextBookmarkId = null;
   let draggedBookmarkId = null;
+  let dragPlaceholder = null;
+  let dragHint = null;
+  let groupHoverTimer = null;
   let settingsDraft = null;
 
   const $ = id => document.getElementById(id);
@@ -240,6 +243,37 @@
     state.groups.forEach(group => groupsElement.appendChild(makeGroupButton(group.id, group.name)));
   }
 
+  function showDragHint(message) {
+    if (!dragHint) {
+      dragHint = document.createElement("div");
+      dragHint.className = "drag-hint";
+      dragHint.setAttribute("role", "status");
+      document.body.appendChild(dragHint);
+    }
+    dragHint.textContent = message;
+    dragHint.classList.add("visible");
+  }
+
+  function hideDragHint() {
+    if (dragHint) dragHint.classList.remove("visible");
+  }
+
+  function clearDragState() {
+    if (groupHoverTimer) {
+      clearTimeout(groupHoverTimer);
+      groupHoverTimer = null;
+    }
+    draggedBookmarkId = null;
+    if (dragPlaceholder) {
+      dragPlaceholder.remove();
+      dragPlaceholder = null;
+    }
+    document.querySelectorAll(".bookmark, .group-tab").forEach(element => {
+      element.classList.remove("dragging", "drag-source-hidden", "drop-before", "drop-after", "drag-target");
+    });
+    hideDragHint();
+  }
+
   function makeGroupButton(id, name) {
     const button = document.createElement("button");
     button.type = "button";
@@ -252,17 +286,24 @@
       render();
     });
     button.addEventListener("dragover", event => {
-      if (draggedBookmarkId) { event.preventDefault(); button.classList.add("drag-target"); }
-    });
-    button.addEventListener("dragleave", () => button.classList.remove("drag-target"));
-    button.addEventListener("drop", event => {
+      if (!draggedBookmarkId || id === "all") return;
       event.preventDefault();
-      button.classList.remove("drag-target");
+      event.dataTransfer.dropEffect = "move";
+      button.classList.add("drag-target");
+      showDragHint("Перенести плитку до групи «" + name + "»");
+    });
+    button.addEventListener("dragleave", event => {
+      if (!button.contains(event.relatedTarget)) button.classList.remove("drag-target");
+    });
+    button.addEventListener("drop", event => {
+      if (!draggedBookmarkId || id === "all") return;
+      event.preventDefault();
       const bookmark = state.bookmarks.find(item => item.id === draggedBookmarkId);
-      if (bookmark && id !== "all") {
+      if (bookmark) {
         bookmark.groupId = id;
         state.activeGroup = id;
         persist();
+        clearDragState();
         render();
       }
     });
@@ -306,27 +347,54 @@
         event.preventDefault();
         showContextMenu(event.clientX, event.clientY, item.id);
       });
+
       tile.addEventListener("dragstart", event => {
         draggedBookmarkId = item.id;
         tile.classList.add("dragging");
         event.dataTransfer.effectAllowed = "move";
         event.dataTransfer.setData("text/plain", item.id);
-      });
-      tile.addEventListener("dragend", () => {
-        draggedBookmarkId = null;
-        document.querySelectorAll(".bookmark, .group-tab").forEach(element => element.classList.remove("dragging", "drag-over", "drag-target"));
-      });
-      tile.addEventListener("dragover", event => {
-        if (draggedBookmarkId && draggedBookmarkId !== item.id) {
-          event.preventDefault();
-          tile.classList.add("drag-over");
+        if (event.dataTransfer.setDragImage) {
+          const rect = tile.getBoundingClientRect();
+          event.dataTransfer.setDragImage(tile, Math.max(0, event.clientX - rect.left), Math.max(0, event.clientY - rect.top));
         }
+        dragPlaceholder = document.createElement("div");
+        dragPlaceholder.className = "drop-placeholder";
+        dragPlaceholder.setAttribute("aria-hidden", "true");
+        tile.after(dragPlaceholder);
+        tile.classList.add("drag-source-hidden");
+        showDragHint("Перетягни плитку між іншими — місце вставлення буде позначено");
       });
-      tile.addEventListener("dragleave", () => tile.classList.remove("drag-over"));
-      tile.addEventListener("drop", event => {
+
+      tile.addEventListener("dragend", clearDragState);
+
+      tile.addEventListener("dragover", event => {
+        if (!draggedBookmarkId || draggedBookmarkId === item.id || !dragPlaceholder) return;
         event.preventDefault();
-        tile.classList.remove("drag-over");
-        reorderBookmarks(draggedBookmarkId, item.id);
+        event.dataTransfer.dropEffect = "move";
+        const rect = tile.getBoundingClientRect();
+        const after = event.clientX > rect.left + rect.width / 2;
+        tile.classList.toggle("drop-before", !after);
+        tile.classList.toggle("drop-after", after);
+        const source = state.bookmarks.find(bookmark => bookmark.id === draggedBookmarkId);
+        const relation = after ? "Після" : "Перед";
+        showDragHint(source ? "«" + source.title + "» → " + relation.toLocaleLowerCase("uk") + " «" + item.title + "»" : relation + " «" + item.title + "»");
+        const desiredSibling = after ? tile.nextSibling : tile;
+        if (dragPlaceholder !== desiredSibling) bookmarksElement.insertBefore(dragPlaceholder, desiredSibling);
+        bookmarksElement.querySelectorAll(".bookmark").forEach(other => {
+          if (other !== tile) other.classList.remove("drop-before", "drop-after");
+        });
+      });
+
+      tile.addEventListener("dragleave", event => {
+        if (!tile.contains(event.relatedTarget)) tile.classList.remove("drop-before", "drop-after");
+      });
+
+      tile.addEventListener("drop", event => {
+        if (!draggedBookmarkId || draggedBookmarkId === item.id) return;
+        event.preventDefault();
+        const after = tile.classList.contains("drop-after");
+        reorderBookmarks(draggedBookmarkId, item.id, after);
+        clearDragState();
       });
       bookmarksElement.appendChild(tile);
     });
@@ -342,19 +410,19 @@
     emptyState.hidden = visible.length !== 0;
   }
 
-  function reorderBookmarks(sourceId, targetId) {
+  function reorderBookmarks(sourceId, targetId, after = false) {
     if (!sourceId || sourceId === targetId) return;
     const sourceIndex = state.bookmarks.findIndex(item => item.id === sourceId);
     const targetIndex = state.bookmarks.findIndex(item => item.id === targetId);
     if (sourceIndex < 0 || targetIndex < 0) return;
+
     const source = state.bookmarks[sourceIndex];
     const target = state.bookmarks[targetIndex];
-    if (source.groupId !== target.groupId) {
-      source.groupId = target.groupId;
-    }
+    source.groupId = target.groupId;
     state.bookmarks.splice(sourceIndex, 1);
+
     const newTargetIndex = state.bookmarks.findIndex(item => item.id === targetId);
-    state.bookmarks.splice(newTargetIndex, 0, source);
+    state.bookmarks.splice(newTargetIndex + (after ? 1 : 0), 0, source);
     persist();
     render();
   }
