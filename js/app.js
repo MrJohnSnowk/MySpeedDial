@@ -101,7 +101,7 @@
       data = { bookmarks: legacy, groups: defaultGroups(), settings: DEFAULT_SETTINGS };
     }
     if (input.app && input.app !== "MySpeedDial") throw new Error("Це резервна копія іншої програми.");
-    if (input.schemaVersion && Number(input.schemaVersion) > 1) throw new Error("Формат резервної копії новіший за цю версію MySpeedDial.");
+    if (input.schemaVersion && Number(input.schemaVersion) > 2) throw new Error("Формат резервної копії новіший за цю версію MySpeedDial.");
 
     const rawGroups = Array.isArray(data.groups) ? data.groups : defaultGroups();
     if (!rawGroups.length) throw new Error("У резервній копії має бути хоча б одна група.");
@@ -113,9 +113,14 @@
       let id = String(group.id || "group-" + index);
       if (usedIds.has(id)) id = makeId();
       usedIds.add(id);
-      groups.push({ id, name });
+      groups.push({ id, name, parentId: null });
     });
 
+    rawGroups.forEach((rawGroup, index) => {
+      const parentId = rawGroup && rawGroup.parentId ? String(rawGroup.parentId) : null;
+      const parent = groups.find(candidate => candidate.id === parentId);
+      groups[index].parentId = parent && parent.parentId === null && parent.id !== groups[index].id ? parent.id : null;
+    });
     const rawBookmarks = Array.isArray(data.bookmarks) ? data.bookmarks : [];
     if (rawBookmarks.length > 1000) throw new Error("У файлі забагато плиток (максимум 1000).");
     const bookmarks = rawBookmarks.map((item, index) => {
@@ -159,7 +164,7 @@
 
     const activeGroup = data.activeGroup === "all" || groups.some(group => group.id === data.activeGroup)
       ? data.activeGroup : "all";
-    return { schemaVersion: 1, groups, bookmarks, settings, activeGroup };
+    return { schemaVersion: 2, groups, bookmarks, settings, activeGroup };
   }
 
   function clampNumber(value, min, max, fallback) {
@@ -805,7 +810,7 @@
     if (state.groups.some(group => group.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
       alert("Група з такою назвою вже існує."); return;
     }
-    const group = { id: makeId(), name };
+    const group = { id: makeId(), name, parentId: null };
     state.groups.push(group);
     state.activeGroup = group.id;
     input.value = "";
@@ -818,7 +823,7 @@
   function exportBackup() {
     const backup = {
       app: "MySpeedDial",
-      schemaVersion: 1,
+      schemaVersion: 2,
       exportedAt: new Date().toISOString(),
       data: {
         groups: state.groups,
