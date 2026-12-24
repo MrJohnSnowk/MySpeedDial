@@ -207,3 +207,55 @@ button { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .bookmark, .drop-placeholder, .drag-hint, .group-tab { animation: none !important; transition: none !important; }
 }
+
+
+/* Refined interaction motion: group transitions, tile reflow and hover feedback. */
+.group-tab {
+  transition: color .2s ease, background .2s ease, border-color .2s ease,
+    box-shadow .22s ease, transform .22s cubic-bezier(.2,.8,.2,1), filter .2s ease;
+}
+.group-tab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0,0,0,.16);
+}
+.group-tab.active:hover {
+  filter: brightness(1.06);
+}
+.bookmark {
+  will-change: transform;
+}
+.bookmark-thumbnail {
+  transition: transform .48s cubic-bezier(.2,.75,.25,1), filter .35s ease;
+}
+.bookmark:hover .bookmark-thumbnail,
+.bookmark:focus-within .bookmark-thumbnail {
+  transform: scale(1.055);
+  filter: saturate(1.08) brightness(1.04);
+}
+.bookmark:hover,
+.bookmark:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 72%, white 28%);
+  box-shadow: 0 10px 0 #111827, 0 18px 30px rgba(0,0,0,.44),
+    0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent),
+    0 0 22px color-mix(in srgb, var(--accent) 22%, transparent),
+    inset 0 1px 3px rgba(255,255,255,.5);
+}
+.bookmark.group-enter {
+  animation: bookmark-group-enter .38s cubic-bezier(.2,.8,.2,1) both;
+  animation-delay: calc(var(--enter-index, 0) * 22ms);
+}
+@keyframes bookmark-group-enter {
+  from { opacity: 0; transform: translateY(13px) scale(.975); filter: blur(2px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+.add-tile {
+  transition: color .22s ease, border-color .22s ease, background .22s ease,
+    transform .24s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease;
+}
+.add-tile:hover {
+  box-shadow: 0 9px 22px rgba(0,0,0,.2), 0 0 18px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bookmark-thumbnail, .add-tile, .button { transition: none !important; }
+  .bookmark.group-enter { animation: none !important; }
+}
