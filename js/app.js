@@ -148,7 +148,8 @@
     settings.accentColor = /^#[0-9a-f]{6}$/i.test(settings.accentColor) ? settings.accentColor : DEFAULT_SETTINGS.accentColor;
     settings.backgroundImage = isHttpUrl(settings.backgroundImage || "", true) ? (settings.backgroundImage || "") : "";
     settings.tileWidth = clampNumber(settings.tileWidth, 120, 360, DEFAULT_SETTINGS.tileWidth);
-    settings.columns = [0,2,3,4,5,6,7,8].includes(Number(settings.columns)) ? Number(settings.columns) : 0;
+    const requestedColumns = Number(settings.columns);
+    settings.columns = requestedColumns === 0 ? 0 : clampNumber(requestedColumns, 5, 10, 0);
     settings.tileGap = clampNumber(settings.tileGap, 8, 60, DEFAULT_SETTINGS.tileGap);
     settings.tileRadius = clampNumber(settings.tileRadius, 0, 40, DEFAULT_SETTINGS.tileRadius);
     settings.pageWidth = clampNumber(settings.pageWidth, 600, 2200, DEFAULT_SETTINGS.pageWidth);
@@ -174,6 +175,8 @@
   let dragHint = null;
   let groupHoverTimer = null;
   let settingsDraft = null;
+  let hasRendered = false;
+  let lastRenderedGroup = null;
 
   const $ = id => document.getElementById(id);
   const groupsElement = $("groups");
@@ -229,11 +232,42 @@
   }
 
   function render() {
+    const groupChanged = hasRendered && lastRenderedGroup !== state.activeGroup;
+    const previousTileRects = new Map();
+
+    if (hasRendered && !groupChanged) {
+      bookmarksElement.querySelectorAll(".bookmark[data-bookmark-id]").forEach(tile => {
+        previousTileRects.set(tile.dataset.bookmarkId, tile.getBoundingClientRect());
+      });
+    }
+
     applySettings(state.settings);
     renderGroups();
-    renderBookmarks();
+    renderBookmarks(groupChanged);
     renderGroupSelect();
     if (settingsModal.classList.contains("visible")) renderGroupManager();
+
+    if (previousTileRects.size) animateTileReflow(previousTileRects);
+    lastRenderedGroup = state.activeGroup;
+    hasRendered = true;
+  }
+
+  function animateTileReflow(previousRects) {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    bookmarksElement.querySelectorAll(".bookmark[data-bookmark-id]").forEach(tile => {
+      const previous = previousRects.get(tile.dataset.bookmarkId);
+      if (!previous) return;
+      const current = tile.getBoundingClientRect();
+      const dx = previous.left - current.left;
+      const dy = previous.top - current.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+
+      tile.animate(
+        [{ transform: "translate(" + dx + "px, " + dy + "px)" }, { transform: "translate(0, 0)" }],
+        { duration: 250, easing: "cubic-bezier(.2,.8,.2,1)" }
+      );
+    });
   }
 
   function renderGroups() {
@@ -310,12 +344,13 @@
     return button;
   }
 
-  function renderBookmarks() {
+  function renderBookmarks(animateGroupChange = false) {
     bookmarksElement.replaceChildren();
     const visible = state.bookmarks.filter(item => state.activeGroup === "all" || item.groupId === state.activeGroup);
-    visible.forEach(item => {
+    visible.forEach((item, index) => {
       const tile = document.createElement("article");
-      tile.className = "bookmark" + (item.imageUrl ? "" : " no-image") + (state.settings.showTileTitles ? "" : " no-title");
+      tile.className = "bookmark" + (item.imageUrl ? "" : " no-image") + (state.settings.showTileTitles ? "" : " no-title") + (animateGroupChange ? " group-enter" : "");
+      if (animateGroupChange) tile.style.setProperty("--enter-index", String(index));
       tile.draggable = true;
       tile.dataset.bookmarkId = item.id;
 
