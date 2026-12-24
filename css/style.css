@@ -241,7 +241,7 @@ button { color: inherit; }
     inset 0 1px 3px rgba(255,255,255,.5);
 }
 .bookmark.group-enter {
-  animation: bookmark-group-enter .38s cubic-bezier(.2,.8,.2,1) both;
+  animation: bookmark-group-enter .38s cubic-bezier(.2,.8,.2,1) backwards;
   animation-delay: calc(var(--enter-index, 0) * 22ms);
 }
 @keyframes bookmark-group-enter {
