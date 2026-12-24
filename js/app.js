@@ -773,14 +773,24 @@
       });
       const remove = document.createElement("button");
       remove.type = "button"; remove.className = "small-action danger"; remove.textContent = "Видалити";
-      remove.disabled = state.groups.length <= 1;
+      remove.disabled = !group.parentId && state.groups.filter(item => !item.parentId).length <= 1;
       remove.addEventListener("click", () => {
-        if (state.groups.length <= 1) return;
-        if (!confirm("Видалити групу «" + group.name + "»? Її плитки буде перенесено до іншої групи.")) return;
-        const destination = state.groups.find(item => item.id !== group.id);
-        state.bookmarks.forEach(bookmark => { if (bookmark.groupId === group.id) bookmark.groupId = destination.id; });
-        state.groups = state.groups.filter(item => item.id !== group.id);
-        if (state.activeGroup === group.id) state.activeGroup = destination.id;
+        if (remove.disabled) return;
+        if (group.parentId) {
+          const parent = state.groups.find(item => item.id === group.parentId);
+          if (!confirm("Видалити підгрупу «" + group.name + "»? Її сайти буде перенесено до «" + parent.name + "».")) return;
+          state.bookmarks.forEach(bookmark => { if (bookmark.groupId === group.id) bookmark.groupId = parent.id; });
+          state.groups = state.groups.filter(item => item.id !== group.id);
+          if (state.activeGroup === group.id) state.activeGroup = parent.id;
+        } else {
+          const destination = state.groups.find(item => !item.parentId && item.id !== group.id);
+          const childIds = state.groups.filter(item => item.parentId === group.id).map(item => item.id);
+          const removedIds = new Set([group.id, ...childIds]);
+          if (!confirm("Видалити групу «" + group.name + "» разом із підгрупами? Її сайти буде перенесено до «" + destination.name + "».")) return;
+          state.bookmarks.forEach(bookmark => { if (removedIds.has(bookmark.groupId)) bookmark.groupId = destination.id; });
+          state.groups = state.groups.filter(item => !removedIds.has(item.id));
+          if (removedIds.has(state.activeGroup)) state.activeGroup = destination.id;
+        }
         persist(); render();
       });
       row.append(name, rename, remove);
