@@ -192,6 +192,7 @@
   const settingsModal = $("settingsModal");
   const bookmarkForm = $("bookmarkForm");
   const contextMenu = $("contextMenu");
+  const groupContextMenu = $("groupContextMenu");
 
   function persist() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -293,49 +294,18 @@
     groupsElement.replaceChildren();
     groupsElement.appendChild(makeGroupButton("all", "Усі"));
     state.groups.filter(group => !group.parentId).forEach(group => {
-      const wrap = document.createElement("div");
-      wrap.className = "group-control";
-      wrap.appendChild(makeGroupButton(group.id, group.name));
-      const open = document.createElement("button");
-      open.type = "button";
-      open.className = "group-open-all";
-      open.textContent = "↗";
-      open.title = "Відкрити всі сайти групи «" + group.name + "»";
-      open.setAttribute("aria-label", open.title);
-      open.addEventListener("click", () => openGroupSites(group.id));
-      wrap.appendChild(open);
-      groupsElement.appendChild(wrap);
+      groupsElement.appendChild(makeGroupButton(group.id, group.name));
     });
 
     const selected = state.groups.find(group => group.id === state.activeGroup);
-    const parent = selected && selected.parentId
-      ? state.groups.find(group => group.id === selected.parentId) : selected;
+    const parent = selected && selected.parentId ? state.groups.find(group => group.id === selected.parentId) : selected;
     subgroupsElement.replaceChildren();
     subgroupsElement.hidden = !parent;
     if (parent) {
       const direct = makeGroupButton(parent.id, "Усі в «" + parent.name + "»");
       direct.classList.add("subgroup-direct");
       subgroupsElement.appendChild(direct);
-      state.groups.filter(group => group.parentId === parent.id).forEach(group => {
-        const wrap = document.createElement("div");
-        wrap.className = "group-control";
-        wrap.appendChild(makeGroupButton(group.id, group.name));
-        const open = document.createElement("button");
-        open.type = "button";
-        open.className = "group-open-all";
-        open.textContent = "↗";
-        open.title = "Відкрити всі сайти підгрупи «" + group.name + "»";
-        open.setAttribute("aria-label", open.title);
-        open.addEventListener("click", () => openSubgroupSites(group.id));
-        wrap.appendChild(open);
-        subgroupsElement.appendChild(wrap);
-      });
-      const addSubgroup = document.createElement("button");
-      addSubgroup.type = "button";
-      addSubgroup.className = "group-tab subgroup-add-button";
-      addSubgroup.textContent = "+ Підгрупа";
-      addSubgroup.addEventListener("click", () => createSubgroup(parent.id));
-      subgroupsElement.appendChild(addSubgroup);
+      state.groups.filter(group => group.parentId === parent.id).forEach(group => subgroupsElement.appendChild(makeGroupButton(group.id, group.name)));
     }
 
     const addButton = document.createElement("button");
@@ -345,14 +315,9 @@
     addButton.textContent = "+";
     addButton.title = "Додати групу";
     addButton.setAttribute("aria-label", "Додати групу");
-    addButton.addEventListener("click", () => {
-      openSettings();
-      showSettingsTab("groupsSettings");
-      $("newGroupName").focus();
-    });
+    addButton.addEventListener("click", () => { openSettings(); showSettingsTab("groupsSettings"); $("newGroupName").focus(); });
     groupsElement.appendChild(addButton);
   }
-
   function showDragHint(message) {
     if (!dragHint) {
       dragHint = document.createElement("div");
@@ -390,6 +355,7 @@
     button.className = "group-tab" + (state.activeGroup === id ? " active" : "");
     button.textContent = name;
     button.dataset.groupId = id;
+    button.addEventListener("contextmenu", event => { if (id === "all") return; event.preventDefault(); showGroupContextMenu(id, event.clientX, event.clientY); });
     button.addEventListener("click", () => {
       state.activeGroup = id;
       persist();
@@ -420,6 +386,27 @@
     return button;
   }
 
+  function showGroupContextMenu(groupId, x, y) {
+    const group = state.groups.find(item => item.id === groupId);
+    if (!group) return;
+    groupContextMenu.replaceChildren();
+    if (!group.parentId) {
+      const create = document.createElement("button"); create.type = "button"; create.textContent = "＋ Створити підгрупу";
+      create.addEventListener("click", () => { hideGroupContextMenu(); createSubgroup(groupId); });
+      groupContextMenu.appendChild(create);
+    }
+    const open = document.createElement("button"); open.type = "button"; open.textContent = "↗ Відкрити всі сайти";
+    open.addEventListener("click", () => { hideGroupContextMenu(); if (group.parentId) openSubgroupSites(groupId); else openGroupSites(groupId); });
+    groupContextMenu.appendChild(open);
+    groupContextMenu.hidden = false;
+    groupContextMenu.style.left = Math.max(8, Math.min(x, window.innerWidth - 230)) + "px";
+    groupContextMenu.style.top = Math.max(8, Math.min(y, window.innerHeight - groupContextMenu.offsetHeight - 8)) + "px";
+  }
+  function hideGroupContextMenu() { groupContextMenu.hidden = true; }
+  document.addEventListener("click", event => { if (!groupContextMenu.contains(event.target)) hideGroupContextMenu(); });
+  document.addEventListener("keydown", event => { if (event.key === "Escape") hideGroupContextMenu(); });
+  window.addEventListener("resize", hideGroupContextMenu);
+  window.addEventListener("scroll", hideGroupContextMenu, true);
   function openGroupSites(groupId) {
     const group = state.groups.find(item => item.id === groupId);
     if (!group) return;
