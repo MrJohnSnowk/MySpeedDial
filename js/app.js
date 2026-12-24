@@ -379,7 +379,24 @@
         const relation = after ? "Після" : "Перед";
         showDragHint(source ? "«" + source.title + "» → " + relation.toLocaleLowerCase("uk") + " «" + item.title + "»" : relation + " «" + item.title + "»");
         const desiredSibling = after ? tile.nextSibling : tile;
-        if (dragPlaceholder !== desiredSibling) bookmarksElement.insertBefore(dragPlaceholder, desiredSibling);
+        if (dragPlaceholder !== desiredSibling) {
+          const previousRects = new Map();
+          bookmarksElement.querySelectorAll(".bookmark:not(.drag-source-hidden)").forEach(other => {
+            previousRects.set(other, other.getBoundingClientRect());
+          });
+          bookmarksElement.insertBefore(dragPlaceholder, desiredSibling);
+          previousRects.forEach((previousRect, other) => {
+            const nextRect = other.getBoundingClientRect();
+            const dx = previousRect.left - nextRect.left;
+            const dy = previousRect.top - nextRect.top;
+            if (dx || dy) {
+              other.animate(
+                [{ transform: "translate(" + dx + "px, " + dy + "px)" }, { transform: "translate(0, 0)" }],
+                { duration: 190, easing: "cubic-bezier(.2,.8,.2,1)" }
+              );
+            }
+          });
+        }
         bookmarksElement.querySelectorAll(".bookmark").forEach(other => {
           if (other !== tile) other.classList.remove("drop-before", "drop-after");
         });
