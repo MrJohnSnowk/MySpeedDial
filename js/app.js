@@ -265,7 +265,7 @@
 
       tile.animate(
         [{ transform: "translate(" + dx + "px, " + dy + "px)" }, { transform: "translate(0, 0)" }],
-        { duration: 250, easing: "cubic-bezier(.2,.8,.2,1)" }
+        { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" }
       );
     });
   }
@@ -441,7 +441,7 @@
             if (dx || dy) {
               other.animate(
                 [{ transform: "translate(" + dx + "px, " + dy + "px)" }, { transform: "translate(0, 0)" }],
-                { duration: 190, easing: "cubic-bezier(.2,.8,.2,1)" }
+                { duration: 380, easing: "cubic-bezier(.2,.8,.2,1)" }
               );
             }
           });
