@@ -212,6 +212,20 @@
     localStorage.setItem("mySpeedDialWorkDemoTiles_v1", "done");
   }
 
+  function updateEffectiveTileColumns() {
+    const width = bookmarksElement.clientWidth;
+    const tileWidth = state.settings.tileWidth;
+    const gap = state.settings.tileGap;
+    if (!width || !tileWidth) return;
+
+    // Keep tile width fixed. Only reduce the requested column count when the
+    // available container width cannot fit that many tiles.
+    const maxFit = Math.max(1, Math.floor((width + gap) / (tileWidth + gap)));
+    const requested = Number(state.settings.columns) || maxFit;
+    const effective = Math.max(1, Math.min(requested, maxFit));
+    bookmarksElement.style.setProperty("--effective-tile-columns", String(effective));
+  }
+
   function applySettings(settings) {
     const root = document.documentElement;
     root.style.setProperty("--tile-width", settings.tileWidth + "px");
@@ -220,16 +234,16 @@
     root.style.setProperty("--tile-ratio", String(settings.tileRatio));
     root.style.setProperty("--page-width", settings.pageWidth + "px");
     root.style.setProperty("--accent", settings.accentColor);
-    root.style.setProperty("--tile-columns", String(settings.columns || 1));
     document.body.style.backgroundColor = settings.backgroundColor;
     document.body.style.backgroundImage = settings.backgroundImage
       ? "linear-gradient(rgba(10,14,25,.48), rgba(10,14,25,.48)), url(" + JSON.stringify(settings.backgroundImage) + ")"
       : "";
     document.body.classList.toggle("theme-light", settings.theme === "light");
     document.body.classList.toggle("reflection-enabled", settings.reflection);
-    bookmarksElement.classList.toggle("fixed-columns", settings.columns > 0);
-    bookmarksElement.style.setProperty("--tile-columns", String(settings.columns || 1));
+    updateEffectiveTileColumns();
   }
+
+  window.addEventListener("resize", updateEffectiveTileColumns);
 
   function render() {
     const groupChanged = hasRendered && lastRenderedGroup !== state.activeGroup;
