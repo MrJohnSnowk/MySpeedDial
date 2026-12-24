@@ -1,432 +1,627 @@
+/* MySpeedDial
+ * Main application logic. Data is stored locally in the browser.
+ * Backup format: JSON (schemaVersion: 1). Images are stored as URL references.
+ */
+(() => {
+  "use strict";
 
-const defaultData = [
-    {
-        id: 1,
-        title: "Google",
-        url: "https://google.com",
-        imageUrl: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800",
-        group: "Робота"
-    },
-    {
-        id: 2,
-        title: "YouTube",
-        url: "https://youtube.com",
-        imageUrl: "https://images.unsplash.com/photo-1492619375914-88005aa9e8fb?w=800",
-        group: "Розваги"
-    },
-    {
-        id: 3,
-        title: "GitHub",
-        url: "https://github.com",
-        imageUrl: "https://images.unsplash.com/photo-1556075798-4825dfaaf498?w=800",
-        group: "Програмування"
-    }
-];
+  const STORAGE_KEY = "mySpeedDialState";
+  const LEGACY_KEY = "mySpeedDial";
+  const DEFAULT_SETTINGS = {
+    theme: "dark",
+    backgroundColor: "#171923",
+    accentColor: "#829cff",
+    backgroundImage: "",
+    tileWidth: 190,
+    columns: 0,
+    tileGap: 25,
+    tileRadius: 19,
+    pageWidth: 1400,
+    tileRatio: 1.15,
+    reflection: true,
+    showTileTitles: true
+  };
 
-const groupNames = [
-    "Усі",
-    "Робота",
-    "Програмування",
-    "Новини",
-    "Розваги"
-];
+  const makeId = () => (window.crypto && crypto.randomUUID)
+    ? crypto.randomUUID()
+    : "id-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
 
-let bookmarks;
-let currentGroup = "Усі";
-let editingId = null;
-let contextBookmarkId = null;
+  const defaultGroups = () => [
+    { id: "work", name: "Робота" },
+    { id: "development", name: "Програмування" },
+    { id: "news", name: "Новини" },
+    { id: "entertainment", name: "Розваги" }
+  ];
 
-try {
-    const saved = localStorage.getItem("mySpeedDial");
-    bookmarks = saved === null ? defaultData : JSON.parse(saved);
+  const defaultBookmarks = () => [
+    { id: "bookmark-google", title: "Google", url: "https://google.com", imageUrl: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800", groupId: "work" },
+    { id: "bookmark-youtube", title: "YouTube", url: "https://youtube.com", imageUrl: "https://images.unsplash.com/photo-1492619375914-88005aa9e8fb?w=800", groupId: "entertainment" },
+    { id: "bookmark-github", title: "GitHub", url: "https://github.com", imageUrl: "https://images.unsplash.com/photo-1556075798-4825dfaaf498?w=800", groupId: "development" }
+  ];
 
-    if (!Array.isArray(bookmarks)) {
-        bookmarks = defaultData;
-    }
-} catch {
-    bookmarks = defaultData;
-}
-
-const modal = document.getElementById("bookmarkModal");
-const form = document.getElementById("bookmarkForm");
-const contextMenu = document.getElementById("contextMenu");
-
-const titleInput = document.getElementById("bookmarkTitle");
-const urlInput = document.getElementById("bookmarkUrl");
-const imageInput = document.getElementById("bookmarkImage");
-const groupInput = document.getElementById("bookmarkGroup");
-
-const previewImage = document.getElementById("previewImage");
-const previewTitle = document.getElementById("previewTitle");
-
-
-// =====================================
-// STORAGE
-// =====================================
-
-function save() {
-    localStorage.setItem("mySpeedDial", JSON.stringify(bookmarks));
-}
-
-
-// =====================================
-// GROUPS
-// =====================================
-
-function renderGroupOptions() {
-    groupInput.replaceChildren();
-
-    groupNames.filter(group => group !== "Усі").forEach(group => {
-        const option = document.createElement("option");
-        option.value = group;
-        option.textContent = group;
-        groupInput.appendChild(option);
-    });
-}
-
-function renderGroups() {
-    const container = document.getElementById("groups");
-    container.replaceChildren();
-
-    groupNames.forEach(group => {
-        const button = document.createElement("button");
-
-        button.className =
-            "group" + (currentGroup === group ? " active" : "");
-
-        button.textContent = group;
-
-        button.addEventListener("click", () => {
-            currentGroup = group;
-            render();
-        });
-
-        container.appendChild(button);
-    });
-}
-
-
-// =====================================
-// BOOKMARKS
-// =====================================
-
-function render() {
-    renderGroups();
-
-    const container = document.getElementById("bookmarks");
-    container.replaceChildren();
-
-    const filtered = bookmarks.filter(item =>
-        currentGroup === "Усі" || item.group === currentGroup
-    );
-
-    filtered.forEach(item => {
-        const tile = document.createElement("div");
-        tile.className = "bookmark";
-
-        const link = document.createElement("a");
-        link.className = "bookmark-link";
-        link.href = item.url;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-
-        if (item.imageUrl) {
-            const img = document.createElement("img");
-
-            img.className = "bookmark-thumbnail";
-            img.src = item.imageUrl;
-            img.alt = item.title;
-
-            img.onerror = () => img.remove();
-
-            link.appendChild(img);
-        }
-
-        const overlay = document.createElement("div");
-        overlay.className = "bookmark-overlay";
-
-        const title = document.createElement("div");
-        title.className = "bookmark-title";
-        title.textContent = item.title;
-
-        link.append(overlay, title);
-        tile.appendChild(link);
-
-        // Right-click context menu
-        tile.addEventListener("contextmenu", event => {
-            event.preventDefault();
-            showContextMenu(event.clientX, event.clientY, item.id);
-        });
-
-        container.appendChild(tile);
-    });
-
-    // Add tile
-    const add = document.createElement("button");
-    add.className = "add";
-    add.textContent = "+";
-    add.title = "Додати закладку";
-
-    add.addEventListener("click", () => openModal());
-
-    container.appendChild(add);
-}
-
-
-// =====================================
-// ADD / EDIT MODAL
-// =====================================
-
-function openModal(item = null) {
-    form.reset();
-
-    editingId = item ? item.id : null;
-
-    document.getElementById("modalTitle").textContent =
-        item ? "Редагування закладки" : "Нова закладка";
-
-    titleInput.value = item?.title || "";
-    urlInput.value = item?.url || "";
-    imageInput.value = item?.imageUrl || "";
-
-    groupInput.value =
-        item?.group ||
-        (currentGroup === "Усі" ? "Робота" : currentGroup);
-
-    previewTitle.textContent = titleInput.value || "Назва сайту";
-
-    if (item?.imageUrl) {
-        loadPreview(item.imageUrl);
-    } else {
-        previewImage.style.display = "none";
-        previewImage.removeAttribute("src");
-    }
-
-    modal.classList.add("visible");
-    hideContextMenu();
-
-    titleInput.focus();
-}
-
-function closeModal() {
-    modal.classList.remove("visible");
-    editingId = null;
-}
-
-document.getElementById("closeModal")
-    .addEventListener("click", closeModal);
-
-document.getElementById("cancelModal")
-    .addEventListener("click", closeModal);
-
-modal.addEventListener("click", event => {
-    if (event.target === modal) closeModal();
-});
-
-
-// =====================================
-// IMAGE PREVIEW
-// =====================================
-
-function loadPreview(url) {
-    previewImage.style.display = "none";
-
-    previewImage.onload = () => {
-        previewImage.style.display = "block";
+  function createDefaultState() {
+    return {
+      schemaVersion: 1,
+      groups: defaultGroups(),
+      bookmarks: defaultBookmarks(),
+      settings: { ...DEFAULT_SETTINGS },
+      activeGroup: "all"
     };
+  }
 
-    previewImage.onerror = () => {
-        previewImage.style.display = "none";
-    };
-
-    previewImage.src = url;
-}
-
-titleInput.addEventListener("input", () => {
-    previewTitle.textContent =
-        titleInput.value.trim() || "Назва сайту";
-});
-
-imageInput.addEventListener("input", () => {
-    const url = imageInput.value.trim();
-
-    if (!url) {
-        previewImage.style.display = "none";
-        previewImage.removeAttribute("src");
-        return;
-    }
-
+  function isHttpUrl(value, allowEmpty = false) {
+    if (!value && allowEmpty) return true;
     try {
-        const parsed = new URL(url);
-
-        if (!["https:", "http:"].includes(parsed.protocol)) {
-            throw new Error("Invalid URL");
-        }
-
-        loadPreview(parsed.href);
+      const url = new URL(value);
+      return url.protocol === "https:" || url.protocol === "http:";
     } catch {
-        previewImage.style.display = "none";
+      return false;
     }
-});
+  }
 
-
-// =====================================
-// SAVE BOOKMARK
-// =====================================
-
-form.addEventListener("submit", event => {
-    event.preventDefault();
-
-    const title = titleInput.value.trim();
-    const url = urlInput.value.trim();
-    const imageUrl = imageInput.value.trim();
-
+  function migrateLegacyData() {
     try {
-        const site = new URL(url);
-
-        if (!["https:", "http:"].includes(site.protocol) ||
-            !site.hostname.includes(".")) {
-            throw new Error("Invalid site URL");
-        }
-
-        let image = "";
-
-        if (imageUrl) {
-            const parsedImage = new URL(imageUrl);
-
-            if (!["https:", "http:"].includes(parsedImage.protocol)) {
-                throw new Error("Invalid image URL");
-            }
-
-            image = parsedImage.href;
-        }
-
-        const bookmarkData = {
-            title,
-            url: site.href,
-            imageUrl: image,
-            group: groupInput.value
+      const raw = localStorage.getItem(LEGACY_KEY);
+      if (!raw) return null;
+      const oldBookmarks = JSON.parse(raw);
+      if (!Array.isArray(oldBookmarks)) return null;
+      const names = ["Робота", "Програмування", "Новини", "Розваги"];
+      const groups = names.map((name, index) => ({ id: "legacy-" + index, name }));
+      const bookmarks = oldBookmarks.filter(item => item && isHttpUrl(item.url)).map(item => {
+        const group = groups.find(entry => entry.name === item.group) || groups[0];
+        return {
+          id: String(item.id || makeId()),
+          title: String(item.title || "Без назви").slice(0, 80),
+          url: item.url,
+          imageUrl: isHttpUrl(item.imageUrl, true) ? (item.imageUrl || "") : "",
+          groupId: group.id
         };
-
-        if (editingId !== null) {
-            const index = bookmarks.findIndex(
-                item => item.id === editingId
-            );
-
-            if (index !== -1) {
-                bookmarks[index] = {
-                    ...bookmarks[index],
-                    ...bookmarkData
-                };
-            }
-        } else {
-            bookmarks.push({
-                id: Date.now(),
-                ...bookmarkData
-            });
-        }
-
-        save();
-        render();
-        closeModal();
-
+      });
+      return { schemaVersion: 1, groups, bookmarks, settings: { ...DEFAULT_SETTINGS }, activeGroup: "all" };
     } catch {
-        alert("Перевір адресу сайту та посилання на зображення.");
+      return null;
     }
-});
+  }
 
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return normalizeImportedState(JSON.parse(raw));
+    } catch (error) {
+      console.warn("Не вдалося прочитати збережені дані MySpeedDial:", error);
+    }
+    return migrateLegacyData() || createDefaultState();
+  }
 
-// =====================================
-// CONTEXT MENU
-// =====================================
+  function normalizeImportedState(input) {
+    if (!input || typeof input !== "object") throw new Error("Файл не містить коректного об'єкта.");
+    let data = input.data && typeof input.data === "object" ? input.data : input;
+    if (Array.isArray(data)) {
+      const legacy = data;
+      data = { bookmarks: legacy, groups: defaultGroups(), settings: DEFAULT_SETTINGS };
+    }
+    if (input.app && input.app !== "MySpeedDial") throw new Error("Це резервна копія іншої програми.");
+    if (input.schemaVersion && Number(input.schemaVersion) > 1) throw new Error("Формат резервної копії новіший за цю версію MySpeedDial.");
 
-function showContextMenu(x, y, id) {
+    const rawGroups = Array.isArray(data.groups) ? data.groups : defaultGroups();
+    if (!rawGroups.length) throw new Error("У резервній копії має бути хоча б одна група.");
+    const groups = [];
+    const usedIds = new Set();
+    rawGroups.forEach((group, index) => {
+      const name = String(group && group.name || "").trim().slice(0, 40);
+      if (!name) throw new Error("Назва однієї з груп порожня.");
+      let id = String(group.id || "group-" + index);
+      if (usedIds.has(id)) id = makeId();
+      usedIds.add(id);
+      groups.push({ id, name });
+    });
+
+    const rawBookmarks = Array.isArray(data.bookmarks) ? data.bookmarks : [];
+    if (rawBookmarks.length > 1000) throw new Error("У файлі забагато плиток (максимум 1000).");
+    const bookmarks = rawBookmarks.map((item, index) => {
+      if (!item || !String(item.title || "").trim() || !isHttpUrl(item.url)) {
+        throw new Error("Одна з плиток має некоректну назву або адресу сайту.");
+      }
+      const oldGroupName = item.group;
+      let groupId = item.groupId;
+      if (!groups.some(group => group.id === groupId)) {
+        const byName = groups.find(group => group.name === oldGroupName);
+        groupId = byName ? byName.id : groups[0].id;
+      }
+      if (!isHttpUrl(item.imageUrl || "", true)) throw new Error("Одна з мініатюр має некоректне посилання. Дозволені лише HTTP та HTTPS.");
+      return {
+        id: String(item.id || "bookmark-" + index + "-" + makeId()),
+        title: String(item.title).trim().slice(0, 80),
+        url: new URL(item.url).href,
+        imageUrl: item.imageUrl ? new URL(item.imageUrl).href : "",
+        groupId
+      };
+    });
+
+    const incomingSettings = data.settings && typeof data.settings === "object" ? data.settings : {};
+    const settings = { ...DEFAULT_SETTINGS };
+    ["theme", "backgroundColor", "accentColor", "backgroundImage", "tileWidth", "columns", "tileGap", "tileRadius", "pageWidth", "tileRatio", "reflection", "showTileTitles"].forEach(key => {
+      if (Object.prototype.hasOwnProperty.call(incomingSettings, key)) settings[key] = incomingSettings[key];
+    });
+    settings.theme = settings.theme === "light" ? "light" : "dark";
+    settings.backgroundColor = /^#[0-9a-f]{6}$/i.test(settings.backgroundColor) ? settings.backgroundColor : DEFAULT_SETTINGS.backgroundColor;
+    settings.accentColor = /^#[0-9a-f]{6}$/i.test(settings.accentColor) ? settings.accentColor : DEFAULT_SETTINGS.accentColor;
+    settings.backgroundImage = isHttpUrl(settings.backgroundImage || "", true) ? (settings.backgroundImage || "") : "";
+    settings.tileWidth = clampNumber(settings.tileWidth, 120, 360, DEFAULT_SETTINGS.tileWidth);
+    settings.columns = [0,2,3,4,5,6,7,8].includes(Number(settings.columns)) ? Number(settings.columns) : 0;
+    settings.tileGap = clampNumber(settings.tileGap, 8, 60, DEFAULT_SETTINGS.tileGap);
+    settings.tileRadius = clampNumber(settings.tileRadius, 0, 40, DEFAULT_SETTINGS.tileRadius);
+    settings.pageWidth = clampNumber(settings.pageWidth, 600, 2200, DEFAULT_SETTINGS.pageWidth);
+    settings.tileRatio = [0.85,1,1.15,1.4].includes(Number(settings.tileRatio)) ? Number(settings.tileRatio) : DEFAULT_SETTINGS.tileRatio;
+    settings.reflection = Boolean(settings.reflection);
+    settings.showTileTitles = settings.showTileTitles !== false;
+
+    const activeGroup = data.activeGroup === "all" || groups.some(group => group.id === data.activeGroup)
+      ? data.activeGroup : "all";
+    return { schemaVersion: 1, groups, bookmarks, settings, activeGroup };
+  }
+
+  function clampNumber(value, min, max, fallback) {
+    const number = Number(value);
+    return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
+  }
+
+  let state = loadState();
+  let editingBookmarkId = null;
+  let contextBookmarkId = null;
+  let draggedBookmarkId = null;
+  let settingsDraft = null;
+
+  const $ = id => document.getElementById(id);
+  const groupsElement = $("groups");
+  const bookmarksElement = $("bookmarks");
+  const emptyState = $("emptyState");
+  const bookmarkModal = $("bookmarkModal");
+  const settingsModal = $("settingsModal");
+  const bookmarkForm = $("bookmarkForm");
+  const contextMenu = $("contextMenu");
+
+  function persist() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function applySettings(settings) {
+    const root = document.documentElement;
+    root.style.setProperty("--tile-width", settings.tileWidth + "px");
+    root.style.setProperty("--tile-gap", settings.tileGap + "px");
+    root.style.setProperty("--tile-radius", settings.tileRadius + "px");
+    root.style.setProperty("--tile-ratio", String(settings.tileRatio));
+    root.style.setProperty("--page-width", settings.pageWidth + "px");
+    root.style.setProperty("--accent", settings.accentColor);
+    root.style.setProperty("--tile-columns", String(settings.columns || 1));
+    document.body.style.backgroundColor = settings.backgroundColor;
+    document.body.style.backgroundImage = settings.backgroundImage
+      ? "linear-gradient(rgba(10,14,25,.48), rgba(10,14,25,.48)), url(" + JSON.stringify(settings.backgroundImage) + ")"
+      : "";
+    document.body.classList.toggle("theme-light", settings.theme === "light");
+    document.body.classList.toggle("reflection-enabled", settings.reflection);
+    bookmarksElement.classList.toggle("fixed-columns", settings.columns > 0);
+    bookmarksElement.style.setProperty("--tile-columns", String(settings.columns || 1));
+  }
+
+  function render() {
+    applySettings(state.settings);
+    renderGroups();
+    renderBookmarks();
+    renderGroupSelect();
+    if (settingsModal.classList.contains("visible")) renderGroupManager();
+  }
+
+  function renderGroups() {
+    groupsElement.replaceChildren();
+    const allButton = makeGroupButton("all", "Усі");
+    groupsElement.appendChild(allButton);
+    state.groups.forEach(group => groupsElement.appendChild(makeGroupButton(group.id, group.name)));
+  }
+
+  function makeGroupButton(id, name) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "group-tab" + (state.activeGroup === id ? " active" : "");
+    button.textContent = name;
+    button.dataset.groupId = id;
+    button.addEventListener("click", () => {
+      state.activeGroup = id;
+      persist();
+      render();
+    });
+    button.addEventListener("dragover", event => {
+      if (draggedBookmarkId) { event.preventDefault(); button.classList.add("drag-target"); }
+    });
+    button.addEventListener("dragleave", () => button.classList.remove("drag-target"));
+    button.addEventListener("drop", event => {
+      event.preventDefault();
+      button.classList.remove("drag-target");
+      const bookmark = state.bookmarks.find(item => item.id === draggedBookmarkId);
+      if (bookmark && id !== "all") {
+        bookmark.groupId = id;
+        state.activeGroup = id;
+        persist();
+        render();
+      }
+    });
+    return button;
+  }
+
+  function renderBookmarks() {
+    bookmarksElement.replaceChildren();
+    const visible = state.bookmarks.filter(item => state.activeGroup === "all" || item.groupId === state.activeGroup);
+    visible.forEach(item => {
+      const tile = document.createElement("article");
+      tile.className = "bookmark" + (item.imageUrl ? "" : " no-image") + (state.settings.showTileTitles ? "" : " no-title");
+      tile.draggable = true;
+      tile.dataset.bookmarkId = item.id;
+
+      const link = document.createElement("a");
+      link.className = "bookmark-link";
+      link.href = item.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.setAttribute("aria-label", item.title);
+
+      if (item.imageUrl) {
+        const image = document.createElement("img");
+        image.className = "bookmark-thumbnail";
+        image.src = item.imageUrl;
+        image.alt = item.title;
+        image.loading = "lazy";
+        image.onerror = () => { image.remove(); tile.classList.add("no-image"); };
+        link.appendChild(image);
+      }
+      const overlay = document.createElement("div");
+      overlay.className = "bookmark-overlay";
+      const title = document.createElement("div");
+      title.className = "bookmark-title";
+      title.textContent = item.title;
+      link.append(overlay, title);
+      tile.appendChild(link);
+
+      tile.addEventListener("contextmenu", event => {
+        event.preventDefault();
+        showContextMenu(event.clientX, event.clientY, item.id);
+      });
+      tile.addEventListener("dragstart", event => {
+        draggedBookmarkId = item.id;
+        tile.classList.add("dragging");
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", item.id);
+      });
+      tile.addEventListener("dragend", () => {
+        draggedBookmarkId = null;
+        document.querySelectorAll(".bookmark, .group-tab").forEach(element => element.classList.remove("dragging", "drag-over", "drag-target"));
+      });
+      tile.addEventListener("dragover", event => {
+        if (draggedBookmarkId && draggedBookmarkId !== item.id) {
+          event.preventDefault();
+          tile.classList.add("drag-over");
+        }
+      });
+      tile.addEventListener("dragleave", () => tile.classList.remove("drag-over"));
+      tile.addEventListener("drop", event => {
+        event.preventDefault();
+        tile.classList.remove("drag-over");
+        reorderBookmarks(draggedBookmarkId, item.id);
+      });
+      bookmarksElement.appendChild(tile);
+    });
+
+    const add = document.createElement("button");
+    add.type = "button";
+    add.className = "add-tile";
+    add.textContent = "+";
+    add.title = "Додати плитку";
+    add.setAttribute("aria-label", "Додати плитку");
+    add.addEventListener("click", () => openBookmarkModal());
+    bookmarksElement.appendChild(add);
+    emptyState.hidden = visible.length !== 0;
+  }
+
+  function reorderBookmarks(sourceId, targetId) {
+    if (!sourceId || sourceId === targetId) return;
+    const sourceIndex = state.bookmarks.findIndex(item => item.id === sourceId);
+    const targetIndex = state.bookmarks.findIndex(item => item.id === targetId);
+    if (sourceIndex < 0 || targetIndex < 0) return;
+    const source = state.bookmarks[sourceIndex];
+    const target = state.bookmarks[targetIndex];
+    if (source.groupId !== target.groupId) {
+      source.groupId = target.groupId;
+    }
+    state.bookmarks.splice(sourceIndex, 1);
+    const newTargetIndex = state.bookmarks.findIndex(item => item.id === targetId);
+    state.bookmarks.splice(newTargetIndex, 0, source);
+    persist();
+    render();
+  }
+
+  function renderGroupSelect(selectedId) {
+    const select = $("bookmarkGroup");
+    const previous = selectedId || select.value;
+    select.replaceChildren();
+    state.groups.forEach(group => {
+      const option = document.createElement("option");
+      option.value = group.id;
+      option.textContent = group.name;
+      select.appendChild(option);
+    });
+    if (state.groups.some(group => group.id === previous)) select.value = previous;
+    else select.value = state.groups[0].id;
+  }
+
+  function openModal(element) { element.classList.add("visible"); element.setAttribute("aria-hidden", "false"); }
+  function closeModal(element) { element.classList.remove("visible"); element.setAttribute("aria-hidden", "true"); }
+  document.querySelectorAll("[data-close]").forEach(button => button.addEventListener("click", () => closeModal($(button.dataset.close))));
+  [bookmarkModal, settingsModal].forEach(modal => modal.addEventListener("click", event => {
+    if (event.target === modal) closeModal(modal);
+  }));
+
+  function openBookmarkModal(bookmark = null) {
+    bookmarkForm.reset();
+    editingBookmarkId = bookmark ? bookmark.id : null;
+    $("bookmarkModalTitle").textContent = bookmark ? "Редагування плитки" : "Нова плитка";
+    $("bookmarkTitle").value = bookmark ? bookmark.title : "";
+    $("bookmarkUrl").value = bookmark ? bookmark.url : "";
+    $("bookmarkImage").value = bookmark ? bookmark.imageUrl : "";
+    const defaultGroup = state.activeGroup !== "all" ? state.activeGroup : state.groups[0].id;
+    renderGroupSelect(bookmark ? bookmark.groupId : defaultGroup);
+    updateBookmarkPreview();
+    closeContextMenu();
+    openModal(bookmarkModal);
+    $("bookmarkTitle").focus();
+  }
+
+  function updateBookmarkPreview() {
+    $("previewTitle").textContent = $("bookmarkTitle").value.trim() || "Назва сайту";
+    const imageUrl = $("bookmarkImage").value.trim();
+    const image = $("previewImage");
+    image.style.display = "none";
+    image.removeAttribute("src");
+    if (isHttpUrl(imageUrl)) {
+      image.onload = () => { image.style.display = "block"; };
+      image.onerror = () => { image.style.display = "none"; };
+      image.src = imageUrl;
+    }
+  }
+  $("bookmarkTitle").addEventListener("input", updateBookmarkPreview);
+  $("bookmarkImage").addEventListener("input", updateBookmarkPreview);
+
+  bookmarkForm.addEventListener("submit", event => {
+    event.preventDefault();
+    const title = $("bookmarkTitle").value.trim();
+    const url = $("bookmarkUrl").value.trim();
+    const imageUrl = $("bookmarkImage").value.trim();
+    if (!title || !isHttpUrl(url) || !isHttpUrl(imageUrl, true)) {
+      alert("Перевір назву, адресу сайту та посилання на мініатюру. Дозволені адреси HTTP та HTTPS.");
+      return;
+    }
+    const bookmarkData = { title, url: new URL(url).href, imageUrl: imageUrl ? new URL(imageUrl).href : "", groupId: $("bookmarkGroup").value };
+    if (editingBookmarkId) {
+      const item = state.bookmarks.find(bookmark => bookmark.id === editingBookmarkId);
+      if (item) Object.assign(item, bookmarkData);
+    } else {
+      state.bookmarks.push({ id: makeId(), ...bookmarkData });
+    }
+    persist();
+    closeModal(bookmarkModal);
+    render();
+  });
+
+  function showContextMenu(x, y, id) {
     contextBookmarkId = id;
-
     contextMenu.classList.add("visible");
-
-    const width = contextMenu.offsetWidth;
-    const height = contextMenu.offsetHeight;
-
-    const left = Math.min(x, window.innerWidth - width - 8);
-    const top = Math.min(y, window.innerHeight - height - 8);
-
+    const left = Math.min(x, window.innerWidth - contextMenu.offsetWidth - 8);
+    const top = Math.min(y, window.innerHeight - contextMenu.offsetHeight - 8);
     contextMenu.style.left = Math.max(8, left) + "px";
     contextMenu.style.top = Math.max(8, top) + "px";
-}
-
-function hideContextMenu() {
-    contextMenu.classList.remove("visible");
-    contextBookmarkId = null;
-}
-
-contextMenu.addEventListener("click", event => {
+  }
+  function closeContextMenu() { contextMenu.classList.remove("visible"); contextBookmarkId = null; }
+  contextMenu.addEventListener("click", event => {
     const button = event.target.closest("button[data-action]");
-
-    if (!button || contextBookmarkId === null) return;
-
+    if (!button || !contextBookmarkId) return;
+    const item = state.bookmarks.find(bookmark => bookmark.id === contextBookmarkId);
     const action = button.dataset.action;
-
-    const item = bookmarks.find(
-        bookmark => bookmark.id === contextBookmarkId
-    );
-
+    closeContextMenu();
     if (!item) return;
-
-    hideContextMenu();
-
-    if (action === "open") {
-        window.open(item.url, "_blank", "noopener");
+    if (action === "edit") openBookmarkModal(item);
+    if (action === "open") window.open(item.url, "_blank", "noopener,noreferrer");
+    if (action === "delete" && confirm("Видалити плитку «" + item.title + "»?")) {
+      state.bookmarks = state.bookmarks.filter(bookmark => bookmark.id !== item.id);
+      persist();
+      render();
     }
+  });
+  document.addEventListener("click", event => {
+    if (!event.target.closest("#contextMenu")) closeContextMenu();
+  });
+  window.addEventListener("scroll", closeContextMenu, true);
+  window.addEventListener("resize", closeContextMenu);
 
-    if (action === "edit") {
-        openModal(item);
+  // SETTINGS: values are edited in a draft and applied only after Save.
+  const settingFields = {
+    theme: "themeSelect", backgroundColor: "backgroundColor", accentColor: "accentColor",
+    backgroundImage: "backgroundImage", tileWidth: "tileWidth", columns: "columns",
+    tileGap: "tileGap", tileRadius: "tileRadius", pageWidth: "pageWidth",
+    tileRatio: "tileRatio", reflection: "reflection", showTileTitles: "showTileTitles"
+  };
+
+  function readSettingsForm() {
+    const result = {};
+    Object.keys(settingFields).forEach(key => {
+      const element = $(settingFields[key]);
+      result[key] = element.type === "checkbox" ? element.checked : element.value;
+    });
+    ["tileWidth", "columns", "tileGap", "tileRadius", "pageWidth", "tileRatio"].forEach(key => {
+      result[key] = Number(result[key]);
+    });
+    return result;
+  }
+
+  function fillSettingsForm(settings) {
+    Object.keys(settingFields).forEach(key => {
+      const element = $(settingFields[key]);
+      if (element.type === "checkbox") element.checked = Boolean(settings[key]);
+      else element.value = settings[key];
+    });
+  }
+
+  function openSettings() {
+    settingsDraft = JSON.parse(JSON.stringify(state.settings));
+    fillSettingsForm(settingsDraft);
+    showSettingsTab("appearance");
+    renderGroupManager();
+    openModal(settingsModal);
+  }
+  $("settingsButton").addEventListener("click", openSettings);
+  $("settingsForm").addEventListener("submit", event => {
+    event.preventDefault();
+    const settings = readSettingsForm();
+    if (!isHttpUrl(settings.backgroundImage, true)) {
+      alert("Посилання на фонове зображення має починатися з http:// або https://.");
+      return;
     }
+    try {
+      const normalized = normalizeImportedState({ groups: state.groups, bookmarks: state.bookmarks, settings, activeGroup: state.activeGroup });
+      state.settings = normalized.settings;
+      persist();
+      render();
+      closeModal(settingsModal);
+    } catch (error) {
+      alert(error.message);
+    }
+  });
 
-    if (action === "delete") {
-        if (confirm(`Видалити закладку "${item.title}"?`)) {
-            bookmarks = bookmarks.filter(
-                bookmark => bookmark.id !== item.id
-            );
+  function showSettingsTab(tabName) {
+    document.querySelectorAll(".settings-tab").forEach(button => button.classList.toggle("active", button.dataset.tab === tabName));
+    document.querySelectorAll(".settings-panel").forEach(panel => panel.classList.toggle("active", panel.dataset.panel === tabName));
+  }
+  document.querySelectorAll(".settings-tab").forEach(button => button.addEventListener("click", () => showSettingsTab(button.dataset.tab)));
 
-            save();
-            render();
+  function renderGroupManager() {
+    const manager = $("groupManager");
+    manager.replaceChildren();
+    state.groups.forEach(group => {
+      const row = document.createElement("div");
+      row.className = "group-manager-row";
+      const name = document.createElement("strong");
+      name.textContent = group.name;
+      const rename = document.createElement("button");
+      rename.type = "button"; rename.className = "small-action"; rename.textContent = "Перейменувати";
+      rename.addEventListener("click", () => {
+        const nextName = prompt("Нова назва групи:", group.name);
+        if (nextName === null) return;
+        const cleanName = nextName.trim().slice(0, 40);
+        if (!cleanName) { alert("Назва групи не може бути порожньою."); return; }
+        if (state.groups.some(item => item.id !== group.id && item.name.toLocaleLowerCase() === cleanName.toLocaleLowerCase())) {
+          alert("Група з такою назвою вже існує."); return;
         }
+        group.name = cleanName;
+        persist(); render();
+      });
+      const remove = document.createElement("button");
+      remove.type = "button"; remove.className = "small-action danger"; remove.textContent = "Видалити";
+      remove.disabled = state.groups.length <= 1;
+      remove.addEventListener("click", () => {
+        if (state.groups.length <= 1) return;
+        if (!confirm("Видалити групу «" + group.name + "»? Її плитки буде перенесено до іншої групи.")) return;
+        const destination = state.groups.find(item => item.id !== group.id);
+        state.bookmarks.forEach(bookmark => { if (bookmark.groupId === group.id) bookmark.groupId = destination.id; });
+        state.groups = state.groups.filter(item => item.id !== group.id);
+        if (state.activeGroup === group.id) state.activeGroup = destination.id;
+        persist(); render();
+      });
+      row.append(name, rename, remove);
+      manager.appendChild(row);
+    });
+  }
+
+  function createGroup() {
+    const input = $("newGroupName");
+    const name = input.value.trim().slice(0, 40);
+    if (!name) { alert("Вкажи назву групи."); input.focus(); return; }
+    if (state.groups.some(group => group.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+      alert("Група з такою назвою вже існує."); return;
     }
-});
+    const group = { id: makeId(), name };
+    state.groups.push(group);
+    state.activeGroup = group.id;
+    input.value = "";
+    persist(); render();
+  }
+  $("createGroupButton").addEventListener("click", createGroup);
+  $("newGroupName").addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); createGroup(); } });
+  $("addGroupButton").addEventListener("click", () => {
+    openSettings();
+    showSettingsTab("groupsSettings");
+    $("newGroupName").focus();
+  });
 
-// Close menu when clicking elsewhere
+  // BACKUP / RESTORE
+  function exportBackup() {
+    const backup = {
+      app: "MySpeedDial",
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      data: {
+        groups: state.groups,
+        bookmarks: state.bookmarks,
+        settings: state.settings,
+        activeGroup: state.activeGroup
+      }
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "MySpeedDial-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
 
-document.addEventListener("click", event => {
-    if (!event.target.closest("#contextMenu")) {
-        hideContextMenu();
-    }
-});
+  function importBackupFile(file) {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { alert("Файл завеликий. Максимальний розмір резервної копії — 5 МБ."); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        const imported = normalizeImportedState(parsed);
+        if (!confirm("Імпорт замінить поточні групи, плитки та налаштування. Продовжити?")) return;
+        state = imported;
+        persist();
+        render();
+        fillSettingsForm(state.settings);
+        renderGroupManager();
+        alert("Налаштування успішно імпортовано. Плитки та мініатюри оновлено відповідно до резервної копії.");
+      } catch (error) {
+        alert("Не вдалося імпортувати файл: " + error.message);
+      }
+    };
+    reader.onerror = () => alert("Не вдалося прочитати вибраний файл.");
+    reader.readAsText(file);
+  }
 
-document.addEventListener("keydown", event => {
+  $("exportButton").addEventListener("click", exportBackup);
+  $("importButton").addEventListener("click", () => $("importFile").click());
+  $("importFile").addEventListener("change", event => {
+    importBackupFile(event.target.files[0]);
+    event.target.value = "";
+  });
+
+  document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
-        hideContextMenu();
-        closeModal();
+      closeContextMenu();
+      closeModal(bookmarkModal);
+      closeModal(settingsModal);
     }
-});
+  });
 
-window.addEventListener("scroll", hideContextMenu, true);
-window.addEventListener("resize", hideContextMenu);
-
-
-// =====================================
-// SETTINGS
-// =====================================
-
-document.getElementById("settingsButton").addEventListener(
-    "click",
-    () => alert("Налаштування додамо окремо.")
-);
-
-
-// =====================================
-// START
-// =====================================
-
-renderGroupOptions();
-render();
+  // Persist migration and initialize the page.
+  persist();
+  render();
+})();
