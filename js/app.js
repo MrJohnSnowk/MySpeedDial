@@ -232,7 +232,6 @@
     root.style.setProperty("--tile-gap", settings.tileGap + "px");
     root.style.setProperty("--tile-radius", settings.tileRadius + "px");
     root.style.setProperty("--tile-ratio", String(settings.tileRatio));
-    root.style.setProperty("--page-width", settings.pageWidth + "px");
     root.style.setProperty("--accent", settings.accentColor);
     document.body.style.backgroundColor = settings.backgroundColor;
     document.body.style.backgroundImage = settings.backgroundImage
@@ -613,7 +612,7 @@
   const settingFields = {
     theme: "themeSelect", backgroundColor: "backgroundColor", accentColor: "accentColor",
     backgroundImage: "backgroundImage", tileWidth: "tileWidth", columns: "columns",
-    tileGap: "tileGap", tileRadius: "tileRadius", pageWidth: "pageWidth",
+    tileGap: "tileGap", tileRadius: "tileRadius",
     tileRatio: "tileRatio", reflection: "reflection", showTileTitles: "showTileTitles"
   };
 
@@ -623,7 +622,7 @@
       const element = $(settingFields[key]);
       result[key] = element.type === "checkbox" ? element.checked : element.value;
     });
-    ["tileWidth", "columns", "tileGap", "tileRadius", "pageWidth", "tileRatio"].forEach(key => {
+    ["tileWidth", "columns", "tileGap", "tileRadius", "tileRatio"].forEach(key => {
       result[key] = Number(result[key]);
     });
     return result;
