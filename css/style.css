@@ -44,8 +44,14 @@ button { color: inherit; }
 .group-tab { position: relative; padding: 10px 19px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-raised); color: var(--muted); cursor: pointer; font-weight: 600; transition: .18s; }
 .group-tab:hover { color: var(--text); filter: brightness(1.1); }
 .group-tab.active { color: white; border-color: var(--accent); background: linear-gradient(145deg, var(--accent), var(--accent-strong)); box-shadow: 0 4px 12px rgba(35, 52, 115, .28); }
-.bookmarks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-width)), 1fr)); gap: var(--tile-gap); align-items: start; padding: 4px 3px 28px; }
-.bookmarks.fixed-columns { grid-template-columns: repeat(var(--tile-columns), minmax(0, 1fr)); }
+.bookmarks {
+  display: grid;
+  grid-template-columns: repeat(var(--effective-tile-columns, 1), var(--tile-width));
+  justify-content: center;
+  gap: var(--tile-gap);
+  align-items: start;
+  padding: 4px 3px 28px;
+}
 .bookmark, .add-tile { position: relative; width: 100%; min-width: 0; aspect-ratio: var(--tile-ratio) / 1; border-radius: var(--tile-radius); }
 .bookmark { isolation: isolate; overflow: hidden; border: 1px solid rgba(190, 210, 255, .48); background: linear-gradient(145deg, #526486, #202b43); box-shadow: 0 8px 24px rgba(0,0,0,.36), 0 18px 38px rgba(0,0,0,.22), inset 0 1px 2px rgba(255,255,255,.48), inset 0 -4px 8px rgba(0,0,0,.35); transition: transform .2s, box-shadow .2s, opacity .2s; }
 .bookmark:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(0,0,0,.4), 0 22px 46px rgba(0,0,0,.25), inset 0 1px 3px rgba(255,255,255,.5); }
@@ -119,8 +125,7 @@ button { color: inherit; }
   .header { align-items: flex-start; flex-direction: column; margin-bottom: 24px; }
   .header-actions { width: 100%; }
   .header-actions .button { flex: 1; }
-  .bookmarks { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 17px; }
-  .bookmarks.fixed-columns { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .bookmarks { gap: 17px; }
   .settings-layout { grid-template-columns: 1fr; gap: 15px; }
   .settings-nav { flex-direction: row; overflow-x: auto; padding: 0 0 10px; border-right: 0; border-bottom: 1px solid var(--border); }
   .settings-tab { flex: 0 0 auto; font-size: 12px; }
