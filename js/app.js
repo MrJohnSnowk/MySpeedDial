@@ -180,6 +180,7 @@
 
   const $ = id => document.getElementById(id);
   const groupsElement = $("groups");
+  const subgroupsElement = $("subgroups");
   const bookmarksElement = $("bookmarks");
   const emptyState = $("emptyState");
   const bookmarkModal = $("bookmarkModal");
