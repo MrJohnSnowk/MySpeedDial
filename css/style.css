@@ -259,3 +259,25 @@ button { color: inherit; }
   .bookmark-thumbnail, .add-tile, .button { transition: none !important; }
   .bookmark.group-enter { animation: none !important; }
 }
+
+
+/* Compact add-group control at the end of the group tabs. */
+.group-add-button {
+  display: inline-flex;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-size: 25px;
+  line-height: 1;
+  color: var(--text);
+  border-style: dashed;
+}
+.group-add-button:hover {
+  color: white;
+  border-color: var(--accent);
+  background: linear-gradient(145deg, var(--accent), var(--accent-strong));
+  box-shadow: 0 5px 14px rgba(35,52,115,.28);
+}
