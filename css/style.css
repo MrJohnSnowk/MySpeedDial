@@ -31,7 +31,7 @@ body.theme-light {
 }
 button, input, select { font: inherit; }
 button { color: inherit; }
-.page-shell { width: min(100% - 48px, var(--page-width)); margin: 0 auto; padding: 34px 0 24px; }
+.page-shell { width: calc(100% - 48px); max-width: none; margin: 0 auto; padding: 34px 0 24px; }
 .header { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 32px; }
 .logo { color: var(--text); font-size: 28px; font-weight: 750; letter-spacing: -.8px; text-decoration: none; }
 .logo span { color: var(--accent); }
@@ -121,7 +121,7 @@ button { color: inherit; }
 .context-menu button.danger { color: #ef8585; }
 .context-divider { height: 1px; margin: 5px 3px; background: var(--border); }
 @media (max-width: 700px) {
-  .page-shell { width: min(100% - 30px, var(--page-width)); padding-top: 22px; }
+  .page-shell { width: calc(100% - 30px); padding-top: 22px; }
   .header { align-items: flex-start; flex-direction: column; margin-bottom: 24px; }
   .header-actions { width: 100%; }
   .header-actions .button { flex: 1; }
