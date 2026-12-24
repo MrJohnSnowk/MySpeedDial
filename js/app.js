@@ -285,9 +285,52 @@
 
   function renderGroups() {
     groupsElement.replaceChildren();
-    const allButton = makeGroupButton("all", "Усі");
-    groupsElement.appendChild(allButton);
-    state.groups.forEach(group => groupsElement.appendChild(makeGroupButton(group.id, group.name)));
+    groupsElement.appendChild(makeGroupButton("all", "Усі"));
+    state.groups.filter(group => !group.parentId).forEach(group => {
+      const wrap = document.createElement("div");
+      wrap.className = "group-control";
+      wrap.appendChild(makeGroupButton(group.id, group.name));
+      const open = document.createElement("button");
+      open.type = "button";
+      open.className = "group-open-all";
+      open.textContent = "↗";
+      open.title = "Відкрити всі сайти групи «" + group.name + "»";
+      open.setAttribute("aria-label", open.title);
+      open.addEventListener("click", () => openGroupSites(group.id));
+      wrap.appendChild(open);
+      groupsElement.appendChild(wrap);
+    });
+
+    const selected = state.groups.find(group => group.id === state.activeGroup);
+    const parent = selected && selected.parentId
+      ? state.groups.find(group => group.id === selected.parentId) : selected;
+    subgroupsElement.replaceChildren();
+    subgroupsElement.hidden = !parent;
+    if (parent) {
+      const direct = makeGroupButton(parent.id, "Усі в «" + parent.name + "»");
+      direct.classList.add("subgroup-direct");
+      subgroupsElement.appendChild(direct);
+      state.groups.filter(group => group.parentId === parent.id).forEach(group => {
+        const wrap = document.createElement("div");
+        wrap.className = "group-control";
+        wrap.appendChild(makeGroupButton(group.id, group.name));
+        const open = document.createElement("button");
+        open.type = "button";
+        open.className = "group-open-all";
+        open.textContent = "↗";
+        open.title = "Відкрити всі сайти підгрупи «" + group.name + "»";
+        open.setAttribute("aria-label", open.title);
+        open.addEventListener("click", () => openSubgroupSites(group.id));
+        wrap.appendChild(open);
+        subgroupsElement.appendChild(wrap);
+      });
+      const addSubgroup = document.createElement("button");
+      addSubgroup.type = "button";
+      addSubgroup.className = "group-tab subgroup-add-button";
+      addSubgroup.textContent = "+ Підгрупа";
+      addSubgroup.addEventListener("click", () => createSubgroup(parent.id));
+      subgroupsElement.appendChild(addSubgroup);
+    }
 
     const addButton = document.createElement("button");
     addButton.type = "button";
@@ -369,6 +412,44 @@
       }
     });
     return button;
+  }
+
+  function openGroupSites(groupId) {
+    const group = state.groups.find(item => item.id === groupId);
+    if (!group) return;
+    const childIds = state.groups.filter(item => item.parentId === groupId).map(item => item.id);
+    const allowed = new Set([groupId, ...childIds]);
+    openSites(state.bookmarks.filter(item => allowed.has(item.groupId)), "групі «" + group.name + "»");
+  }
+
+  function openSubgroupSites(groupId) {
+    const group = state.groups.find(item => item.id === groupId);
+    if (!group) return;
+    openSites(state.bookmarks.filter(item => item.groupId === groupId), "підгрупі «" + group.name + "»");
+  }
+
+  function openSites(sites, label) {
+    if (!sites.length) { alert("У " + label + " поки немає сайтів."); return; }
+    if (sites.length > 5 && !confirm("Відкрити " + sites.length + " вкладок із сайтами в " + label + "?")) return;
+    sites.forEach(site => window.open(site.url, "_blank", "noopener,noreferrer"));
+  }
+
+  function createSubgroup(parentId) {
+    const parent = state.groups.find(group => group.id === parentId && !group.parentId);
+    if (!parent) return;
+    const value = prompt("Назва нової підгрупи для «" + parent.name + "»:");
+    if (value === null) return;
+    const name = value.trim().slice(0, 40);
+    if (!name) { alert("Назва підгрупи не може бути порожньою."); return; }
+    if (state.groups.some(group => group.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+      alert("Група або підгрупа з такою назвою вже існує."); return;
+    }
+    const subgroup = { id: makeId(), name, parentId };
+    state.groups.push(subgroup);
+    state.activeGroup = subgroup.id;
+    persist();
+    render();
+    if (settingsModal.classList.contains("visible")) renderGroupManager();
   }
 
   function renderBookmarks(animateGroupChange = false) {
