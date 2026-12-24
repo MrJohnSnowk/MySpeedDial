@@ -269,15 +269,18 @@ button { color: inherit; }
   height: 42px;
   align-items: center;
   justify-content: center;
-  padding: 0;
-  font-size: 25px;
+  padding: 0 0 4px;
+  font-family: Arial, sans-serif;
+  font-size: 24px;
   line-height: 1;
-  color: var(--text);
+  color: var(--muted);
   border-style: dashed;
 }
 .group-add-button:hover {
-  color: white;
-  border-color: var(--accent);
-  background: linear-gradient(145deg, var(--accent), var(--accent-strong));
-  box-shadow: 0 5px 14px rgba(35,52,115,.28);
+  color: var(--text);
+  border-color: var(--border);
+  background: var(--surface-raised);
+  box-shadow: 0 6px 16px rgba(0,0,0,.16);
+  transform: translateY(-2px);
+  filter: brightness(1.1);
 }
