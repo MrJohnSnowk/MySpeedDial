@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#171923">
   <title>MySpeedDial</title>
-  <link rel="stylesheet" href="css/style.css?v=20261225-v114">
+  <link rel="stylesheet" href="css/style.css?v=20261225-v115">
 </head>
 <body>
   <div class="page-shell">
     <header class="header">
-      <a class="logo" href="./" aria-label="MySpeedDial — головна">My <span>SpeedDial</span> <small class="app-version">(v1.0.14)</small></a>
+      <a class="logo" href="./" aria-label="MySpeedDial — головна">My <span>SpeedDial</span> <small class="app-version">(v1.0.15)</small></a>
       <div class="header-actions">
         <button class="button button-primary" id="settingsButton" type="button">⚙ Налаштування</button>
       </div>
@@ -37,6 +37,8 @@
         <input id="bookmarkUrl" name="url" type="url" placeholder="https://youtube.com" required>
         <label for="bookmarkImage">Посилання на мініатюру (необов'язково)</label>
         <input id="bookmarkImage" name="imageUrl" type="url" placeholder="https://example.com/image.jpg">
+        <label for="bookmarkNote">Коментар / нотатка (необов’язково)</label>
+        <textarea id="bookmarkNote" name="note" rows="3" maxlength="500" placeholder="Додаткова інформація про сайт..."></textarea>
         <div class="preview-label">Попередній перегляд</div>
         <div class="preview-tile" id="bookmarkPreview">
           <img id="previewImage" alt="">
