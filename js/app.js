@@ -294,7 +294,7 @@
     if (state.groups.some(group => !group.parentId)) {
       groupsElement.appendChild(makeGroupButton("all", "Усі"));
       state.groups.filter(group => !group.parentId).forEach(group => {
-        groupsElement.appendChild(makeGroupControl(group.id, group.name));
+        groupsElement.appendChild(makeGroupButton(group.id, group.name));
       });
     }
 
@@ -303,27 +303,7 @@
     const childGroups = parent ? state.groups.filter(group => group.parentId === parent.id) : [];
     subgroupsElement.replaceChildren();
     subgroupsElement.hidden = childGroups.length === 0;
-    if (childGroups.length) {
-      childGroups.forEach(group => subgroupsElement.appendChild(makeGroupControl(group.id, group.name, true)));
-      const addSubgroupButton = document.createElement("button");
-      addSubgroupButton.type = "button";
-      addSubgroupButton.className = "group-tab subgroup-add-button";
-      addSubgroupButton.textContent = "+";
-      addSubgroupButton.title = "Додати підгрупу";
-      addSubgroupButton.setAttribute("aria-label", "Додати підгрупу");
-      addSubgroupButton.addEventListener("click", () => createSubgroup(parent.id));
-      subgroupsElement.appendChild(addSubgroupButton);
-    }
-
-    const addButton = document.createElement("button");
-    addButton.type = "button";
-    addButton.id = "addGroupButton";
-    addButton.className = "group-tab group-add-button";
-    addButton.textContent = "+";
-    addButton.title = "Додати групу";
-    addButton.setAttribute("aria-label", "Додати групу");
-    addButton.addEventListener("click", createGroup);
-    groupsElement.appendChild(addButton);
+    childGroups.forEach(group => subgroupsElement.appendChild(makeGroupButton(group.id, group.name)));
   }
   function showDragHint(message) {
     if (!dragHint) {
@@ -393,39 +373,46 @@
     return button;
   }
 
-  function makeGroupControl(id, name, isSubgroup = false) {
-    const wrap = document.createElement("div");
-    wrap.className = "group-control";
-    wrap.appendChild(makeGroupButton(id, name));
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "group-delete-button";
-    remove.textContent = "×";
-    remove.title = "Видалити " + (isSubgroup ? "підгрупу" : "групу") + " «" + name + "»";
-    remove.setAttribute("aria-label", remove.title);
-    remove.addEventListener("click", event => {
-      event.stopPropagation();
-      deleteGroup(id);
-    });
-    wrap.appendChild(remove);
-    return wrap;
-  }
+
 
   function showGroupContextMenu(groupId, x, y) {
     const group = state.groups.find(item => item.id === groupId);
     if (!group) return;
     groupContextMenu.replaceChildren();
-    if (!group.parentId) {
-      const create = document.createElement("button"); create.type = "button"; create.textContent = "＋ Створити підгрупу";
-      create.addEventListener("click", () => { hideGroupContextMenu(); createSubgroup(groupId); });
-      groupContextMenu.appendChild(create);
-    }
-    const rename = document.createElement("button"); rename.type = "button"; rename.textContent = "✎ Перейменувати";
+
+    const create = document.createElement("button");
+    create.type = "button";
+    create.textContent = group.parentId ? "＋ Додати нову підгрупу" : "＋ Додати нову групу";
+    create.addEventListener("click", () => {
+      hideGroupContextMenu();
+      if (group.parentId) createSubgroup(group.parentId);
+      else createGroup();
+    });
+    groupContextMenu.appendChild(create);
+
+    const rename = document.createElement("button");
+    rename.type = "button";
+    rename.textContent = "✎ Перейменувати";
     rename.addEventListener("click", () => { hideGroupContextMenu(); renameGroup(groupId); });
     groupContextMenu.appendChild(rename);
-    const open = document.createElement("button"); open.type = "button"; open.textContent = "↗ Відкрити всі сайти";
+
+    const open = document.createElement("button");
+    open.type = "button";
+    open.textContent = "↗ Відкрити всі сайти";
     open.addEventListener("click", () => { hideGroupContextMenu(); if (group.parentId) openSubgroupSites(groupId); else openGroupSites(groupId); });
     groupContextMenu.appendChild(open);
+
+    const divider = document.createElement("div");
+    divider.className = "context-divider";
+    groupContextMenu.appendChild(divider);
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "danger";
+    remove.textContent = "× Видалити";
+    remove.addEventListener("click", () => { hideGroupContextMenu(); deleteGroup(groupId); });
+    groupContextMenu.appendChild(remove);
+
     groupContextMenu.hidden = false;
     groupContextMenu.classList.add("visible");
     groupContextMenu.style.left = Math.max(8, Math.min(x, window.innerWidth - 230)) + "px";
