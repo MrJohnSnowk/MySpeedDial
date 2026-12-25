@@ -304,3 +304,9 @@ button { color: inherit; }
     flex: 1 1 auto;
   }
 }
+
+
+/* Bookmark notes */
+.modal textarea { width: 100%; min-height: 76px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; outline: none; background: var(--surface-raised); color: var(--text); font: inherit; font-size: 14px; line-height: 1.45; resize: vertical; }
+.modal textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(130,156,255,.13); }
+.bookmark-hover-note { color: rgba(235,241,255,.94); font-size: 11px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
