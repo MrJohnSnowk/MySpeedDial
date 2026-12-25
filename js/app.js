@@ -904,60 +904,27 @@
     URL.revokeObjectURL(url);
   }
 
-  async function copyBackupToClipboard() {
+  async function copyBackupText() {
+    const text = $("importJsonText").value;
+    if (!text.trim()) {
+      alert("Поле JSON порожнє. Спочатку натисни «Оновити» або встав власний JSON.");
+      return;
+    }
     try {
       if (!navigator.clipboard || !navigator.clipboard.writeText) {
         throw new Error("Буфер обміну недоступний у цьому браузері.");
       }
-      await navigator.clipboard.writeText(createBackupText());
-      alert("Повну резервну копію MySpeedDial скопійовано в буфер обміну.");
+      await navigator.clipboard.writeText(text);
+      alert("Текст із поля JSON скопійовано в буфер обміну.");
     } catch (error) {
-      alert("Не вдалося скопіювати JSON: " + error.message + " Спробуй відкрити сторінку через HTTPS або скористайся експортом у файл.");
+      alert("Не вдалося скопіювати JSON: " + error.message + " Спробуй відкрити сторінку через HTTPS.");
     }
   }
 
-  function applyBackupText(text, sourceLabel) {
-    if (!text || !text.trim()) {
-      alert("Поле JSON порожнє. Спочатку встав резервну копію.");
-      return;
-    }
-    if (text.length > 5 * 1024 * 1024) {
-      alert("Текст завеликий. Максимальний розмір резервної копії — 5 МБ.");
-      return;
-    }
-    try {
-      const parsed = JSON.parse(text);
-      const imported = normalizeImportedState(parsed);
-      if (!confirm("Імпорт замінить поточні групи, плитки та налаштування. Продовжити?")) return;
-      state = imported;
-      persist();
-      render();
-      fillSettingsForm(state.settings);
-      $("importJsonText").value = "";
-      alert("Налаштування успішно імпортовано. Плитки та мініатюри оновлено відповідно до резервної копії.");
-    } catch (error) {
-      alert("Не вдалося імпортувати " + sourceLabel + ": " + error.message);
-    }
-  }
-
-  async function pasteBackupFromClipboard() {
-    const field = $("importJsonText");
-    field.hidden = false;
-    field.focus();
-    try {
-      if (!navigator.clipboard || !navigator.clipboard.readText) {
-        throw new Error("Читання буфера обміну недоступне. Встав JSON вручну в поле нижче.");
-      }
-      const text = await navigator.clipboard.readText();
-      if (!text) {
-        alert("Буфер обміну порожній.");
-        return;
-      }
-      field.value = text;
-      field.focus();
-    } catch (error) {
-      alert(error.message + " Якщо браузер запитає дозвіл на доступ до буфера обміну, дозволь його.");
-    }
+  function refreshBackupText() {
+    $("importJsonText").value = createBackupText();
+    $("importJsonText").focus();
+    $("importJsonText").setSelectionRange(0, 0);
   }
 
   function importBackupFile(file) {
@@ -970,9 +937,9 @@
   }
 
   $("exportButton").addEventListener("click", exportBackup);
-  $("copyExportButton").addEventListener("click", copyBackupToClipboard);
   $("importButton").addEventListener("click", () => $("importFile").click());
-  $("pasteImportButton").addEventListener("click", pasteBackupFromClipboard);
+  $("refreshBackupButton").addEventListener("click", refreshBackupText);
+  $("copyBackupTextButton").addEventListener("click", copyBackupText);
   $("importJsonButton").addEventListener("click", () => applyBackupText($("importJsonText").value, "текст"));
   $("importFile").addEventListener("change", event => {
     importBackupFile(event.target.files[0]);
