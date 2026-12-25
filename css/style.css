@@ -58,7 +58,7 @@ button { color: inherit; }
 .bookmark.dragging { opacity: .35; transform: scale(.97); }
 .bookmark.drag-over { outline: 3px solid var(--accent); outline-offset: 4px; }
 .bookmark-link { position: absolute; inset: 0; z-index: 1; display: block; overflow: hidden; border-radius: inherit; color: white; text-decoration: none; }
-.bookmark-thumbnail { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; object-position: center; }
+.bookmark-thumbnail { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; object-position: center; }
 .bookmark-link::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(ellipse 75% 55% at 50% 20%, rgba(255,255,255,.34), rgba(255,255,255,.08) 55%, transparent 78%); box-shadow: inset 0 2px 4px rgba(255,255,255,.55), inset 0 0 12px rgba(255,255,255,.1); }
 .bookmark-link::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit; background: radial-gradient(ellipse 100% 100% at 50% 45%, transparent 48%, rgba(0,0,0,.08) 75%, rgba(0,0,0,.34) 100%), linear-gradient(90deg, rgba(0,0,0,.2), transparent 9%, transparent 91%, rgba(0,0,0,.2)); box-shadow: inset 0 0 2px 1px rgba(255,255,255,.42), inset 0 0 16px rgba(0,0,0,.18); }
 .bookmark-overlay { position: absolute; inset: 0; z-index: 1; background: linear-gradient(to bottom, rgba(0,0,0,.02) 25%, rgba(0,0,0,.08) 50%, rgba(0,0,0,.82) 100%); }
@@ -90,7 +90,7 @@ button { color: inherit; }
 .modal input[type="color"] { display: block; width: 100%; height: 42px; padding: 4px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-raised); cursor: pointer; }
 .preview-label { margin: 19px 0 9px; color: var(--muted); font-size: 13px; }
 .preview-tile { position: relative; width: 170px; max-width: 100%; aspect-ratio: 1.15 / 1; overflow: hidden; border-radius: 15px; background: linear-gradient(145deg,#526486,#202b43); }
-.preview-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+.preview-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: none; }
 .preview-overlay { position: absolute; inset: 0; background: linear-gradient(to bottom,transparent 25%,rgba(0,0,0,.8)); }
 .preview-tile span { position: absolute; z-index: 2; bottom: 12px; left: 8px; right: 8px; color: white; font-size: 13px; font-weight: 650; text-align: center; text-shadow: 0 2px 5px black; overflow-wrap: anywhere; }
 .modal-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 25px; }
