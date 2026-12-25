@@ -1,6 +1,6 @@
 /* MySpeedDial
  * Main application logic. Data is stored locally in the browser.
- * Backup format: JSON (schemaVersion: 1). Images are stored as URL references.
+ * Backup format: JSON (schemaVersion: 2). Images are stored as URL references.
  */
 (() => {
   "use strict";
@@ -925,6 +925,34 @@
     $("importJsonText").value = createBackupText();
     $("importJsonText").focus();
     $("importJsonText").setSelectionRange(0, 0);
+  }
+
+  function applyBackupText(rawText, source = "текст") {
+    if (!String(rawText || "").trim()) {
+      alert("Поле JSON порожнє. Встав резервну копію або вибери JSON-файл.");
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(rawText);
+      const importedState = normalizeImportedState(parsed);
+      const tileCount = importedState.bookmarks.length;
+      const groupCount = importedState.groups.length;
+      const confirmed = confirm(
+        "Імпортувати резервну копію з " + source + "?\n\n" +
+        "Груп: " + groupCount + "\n" +
+        "Плиток: " + tileCount + "\n\n" +
+        "Поточні групи, плитки та налаштування буде замінено."
+      );
+      if (!confirmed) return;
+
+      state = importedState;
+      persist();
+      render();
+      alert("Імпорт успішно завершено. Відновлено груп: " + groupCount + ", плиток: " + tileCount + ".");
+    } catch (error) {
+      alert("Не вдалося імпортувати резервну копію: " + (error && error.message ? error.message : "невідома помилка"));
+    }
   }
 
   function importBackupFile(file) {
