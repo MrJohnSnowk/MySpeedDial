@@ -1,0 +1,27 @@
+name: Package Chrome extension
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Create extension ZIP
+        run: |
+          cd chrome-extension
+          zip -r ../MySpeedDial-Chrome-Extension.zip . -x "*.DS_Store" "__MACOSX/*"
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MySpeedDial-Chrome-Extension
+          path: MySpeedDial-Chrome-Extension.zip
+          if-no-files-found: error
+          retention-days: 30
