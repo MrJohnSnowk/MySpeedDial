@@ -78,6 +78,7 @@
           title: String(item.title || "Без назви").slice(0, 80),
           url: item.url,
           imageUrl: isHttpUrl(item.imageUrl, true) ? (item.imageUrl || "") : "",
+          note: String(item.note || "").trim().slice(0, 500),
           groupId: group.id
         };
       });
@@ -143,6 +144,7 @@
         title: String(item.title).trim().slice(0, 80),
         url: new URL(item.url).href,
         imageUrl: item.imageUrl ? new URL(item.imageUrl).href : "",
+        note: String(item.note || "").trim().slice(0, 500),
         groupId
       };
     });
@@ -553,6 +555,12 @@
       hoverUrl.className = "bookmark-hover-url";
       hoverUrl.textContent = item.url;
       hoverInfo.append(hoverTitle, hoverUrl);
+      if (item.note) {
+        const hoverNote = document.createElement("span");
+        hoverNote.className = "bookmark-hover-note";
+        hoverNote.textContent = item.note;
+        hoverInfo.appendChild(hoverNote);
+      }
       link.append(overlay, title);
       tile.appendChild(hoverInfo);
       tile.appendChild(link);
@@ -686,6 +694,7 @@
     $("bookmarkTitle").value = bookmark ? bookmark.title : "";
     $("bookmarkUrl").value = bookmark ? bookmark.url : "";
     $("bookmarkImage").value = bookmark ? bookmark.imageUrl : "";
+    $("bookmarkNote").value = bookmark ? (bookmark.note || "") : "";
     const defaultGroup = state.activeGroup !== "all" ? state.activeGroup : state.groups[0].id;
     renderGroupSelect(bookmark ? bookmark.groupId : defaultGroup);
     updateBookmarkPreview();
@@ -714,11 +723,12 @@
     const title = $("bookmarkTitle").value.trim();
     const url = $("bookmarkUrl").value.trim();
     const imageUrl = $("bookmarkImage").value.trim();
+    const note = $("bookmarkNote").value.trim().slice(0, 500);
     if (!title || !isHttpUrl(url) || !isHttpUrl(imageUrl, true)) {
       alert("Перевір назву, адресу сайту та посилання на мініатюру. Дозволені адреси HTTP та HTTPS.");
       return;
     }
-    const bookmarkData = { title, url: new URL(url).href, imageUrl: imageUrl ? new URL(imageUrl).href : "", groupId: $("bookmarkGroup").value };
+    const bookmarkData = { title, url: new URL(url).href, imageUrl: imageUrl ? new URL(imageUrl).href : "", note, groupId: $("bookmarkGroup").value };
     if (editingBookmarkId) {
       const item = state.bookmarks.find(bookmark => bookmark.id === editingBookmarkId);
       if (item) Object.assign(item, bookmarkData);
