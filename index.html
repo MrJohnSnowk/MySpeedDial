@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#171923">
   <title>MySpeedDial</title>
-  <link rel="stylesheet" href="css/style.css?v=20261225-v116">
+  <link rel="stylesheet" href="css/style.css?v=20261225-v117">
 </head>
 <body>
   <div class="page-shell">
     <header class="header">
-      <a class="logo" href="./" aria-label="MySpeedDial — головна">My <span>SpeedDial</span> <small class="app-version">(v1.0.16)</small></a>
+      <a class="logo" href="./" aria-label="MySpeedDial — головна">My <span>SpeedDial</span> <small class="app-version">(v1.0.17)</small></a>
       <div class="header-actions">
         <button class="button button-primary" id="settingsButton" type="button">⚙ Налаштування</button>
       </div>
@@ -90,6 +90,8 @@
                 <div><label for="tileRadius">Заокруглення кутів, px</label><input id="tileRadius" type="number" min="0" max="40" step="1"></div>
                 
                 <div><label for="tileRatio">Пропорції плитки</label><select id="tileRatio"><option value="1.15">Трохи ширша</option><option value="1">Квадратна</option><option value="1.4">Широка</option><option value="0.85">Висока</option></select></div>
+                <div><label for="tileBackgroundColor">Колір фону плитки</label><input id="tileBackgroundColor" type="color"></div>
+                <div><label for="tileBackgroundOpacity">Прозорість фону плитки, %</label><input id="tileBackgroundOpacity" type="number" min="0" max="100" step="5"></div>
               </div>
               <p class="help-text">Ширина сторінки автоматично підлаштовується під доступну ширину вікна браузера.</p>
               <label class="check-row"><input id="reflection" type="checkbox"> Легке віддзеркалення плиток</label>
@@ -147,6 +149,6 @@
   </div>
 
   <input id="quickImportFile" type="file" accept=".json,application/json" hidden>
-  <script src="js/app.js?v=20261225-v116" defer></script>
+  <script src="js/app.js?v=20261225-v117" defer></script>
 </body>
 </html>
