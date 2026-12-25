@@ -16,6 +16,7 @@
     columns: 0,
     tileGap: 25,
     tileRadius: 19,
+    // Kept for compatibility with older backups; current layout is responsive.
     pageWidth: 1400,
     tileRatio: 1.15,
     tileBackgroundColor: "#27344d",
@@ -90,12 +91,27 @@
     }
   }
 
+  // Keep unreadable primary data untouched until the user explicitly restores a backup.
+  let storageRecoveryRequired = false;
+  let storageWarningShown = false;
+
   function loadState() {
+    let raw;
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return normalizeImportedState(JSON.parse(raw));
+      raw = localStorage.getItem(STORAGE_KEY);
     } catch (error) {
-      console.warn("Не вдалося прочитати збережені дані MySpeedDial:", error);
+      storageRecoveryRequired = true;
+      console.error("Не вдалося отримати доступ до сховища MySpeedDial:", error);
+      return createDefaultState();
+    }
+    if (raw) {
+      try {
+        return normalizeImportedState(JSON.parse(raw));
+      } catch (error) {
+        storageRecoveryRequired = true;
+        console.error("Збережені дані MySpeedDial не пройшли перевірку:", error);
+        return createDefaultState();
+      }
     }
     return migrateLegacyData() || createDefaultState();
   }
@@ -110,28 +126,39 @@
     if (input.app && input.app !== "MySpeedDial") throw new Error("Це резервна копія іншої програми.");
     if (input.schemaVersion && Number(input.schemaVersion) > 2) throw new Error("Формат резервної копії новіший за цю версію MySpeedDial.");
 
+    // Validate identifiers and relationships before constructing the live state.
     const rawGroups = Array.isArray(data.groups) ? data.groups : defaultGroups();
     if (!rawGroups.length) throw new Error("У резервній копії має бути хоча б одна група.");
+    if (rawGroups.length > 100) throw new Error("У файлі забагато груп (максимум 100).");
     const groups = [];
-    const usedIds = new Set();
+    const groupIds = new Set();
+    const groupNames = new Set();
     rawGroups.forEach((group, index) => {
-      const name = String(group && group.name || "").trim().slice(0, 40);
+      if (!group || typeof group !== "object") throw new Error("Одна з груп має некоректний формат.");
+      const name = String(group.name || "").trim().slice(0, 40);
       if (!name) throw new Error("Назва однієї з груп порожня.");
-      let id = String(group.id || "group-" + index);
-      if (usedIds.has(id)) id = makeId();
-      usedIds.add(id);
+      const normalizedName = name.toLocaleLowerCase();
+      if (groupNames.has(normalizedName)) throw new Error("Назви груп і підгруп мають бути унікальними.");
+      groupNames.add(normalizedName);
+      const id = String(group.id || "group-" + index).trim();
+      if (!id || groupIds.has(id)) throw new Error("У резервній копії знайдено порожній або повторюваний ID групи.");
+      groupIds.add(id);
       groups.push({ id, name, parentId: null });
     });
-
+    // Resolve parent links after collecting all IDs, independent of JSON order.
     rawGroups.forEach((rawGroup, index) => {
-      const parentId = rawGroup && rawGroup.parentId ? String(rawGroup.parentId) : null;
-      const parent = groups.find(candidate => candidate.id === parentId);
-      groups[index].parentId = parent && parent.parentId === null && parent.id !== groups[index].id ? parent.id : null;
+      const parentId = rawGroup.parentId ? String(rawGroup.parentId) : null;
+      if (!parentId) return;
+      const parentIndex = groups.findIndex(candidate => candidate.id === parentId);
+      if (parentIndex < 0 || parentIndex === index) throw new Error("У резервній копії знайдено некоректне посилання на батьківську групу.");
+      if (rawGroups[parentIndex].parentId) throw new Error("Підтримується лише один рівень вкладеності груп.");
+      groups[index].parentId = parentId;
     });
     const rawBookmarks = Array.isArray(data.bookmarks) ? data.bookmarks : [];
     if (rawBookmarks.length > 1000) throw new Error("У файлі забагато плиток (максимум 1000).");
+    const bookmarkIds = new Set();
     const bookmarks = rawBookmarks.map((item, index) => {
-      if (!item || !String(item.title || "").trim() || !isHttpUrl(item.url)) {
+      if (!item || typeof item !== "object" || !String(item.title || "").trim() || !isHttpUrl(item.url)) {
         throw new Error("Одна з плиток має некоректну назву або адресу сайту.");
       }
       const oldGroupName = item.group;
@@ -141,8 +168,11 @@
         groupId = byName ? byName.id : groups[0].id;
       }
       if (!isHttpUrl(item.imageUrl || "", true)) throw new Error("Одна з мініатюр має некоректне посилання. Дозволені лише HTTP та HTTPS.");
+      const id = String(item.id || "bookmark-" + index + "-" + makeId()).trim();
+      if (!id || bookmarkIds.has(id)) throw new Error("У резервній копії знайдено порожній або повторюваний ID плитки.");
+      bookmarkIds.add(id);
       return {
-        id: String(item.id || "bookmark-" + index + "-" + makeId()),
+        id,
         title: String(item.title).trim().slice(0, 80),
         url: new URL(item.url).href,
         imageUrl: item.imageUrl ? new URL(item.imageUrl).href : "",
@@ -208,8 +238,27 @@
   const contextMenu = $("contextMenu");
   const groupContextMenu = $("groupContextMenu");
 
-  function persist() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  function persist(nextState = state, allowRecovery = false) {
+    if (storageRecoveryRequired && !allowRecovery) {
+      if (!storageWarningShown) {
+        alert("Збережені дані не вдалося прочитати. Щоб не перезаписати їх автоматично, збереження призупинено. Імпортуй справну резервну копію в розділі «Налаштування → Імпорт / експорт».");
+        storageWarningShown = true;
+      }
+      return false;
+    }
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+      storageRecoveryRequired = false;
+      storageWarningShown = false;
+      return true;
+    } catch (error) {
+      console.error("Не вдалося зберегти дані MySpeedDial:", error);
+      if (!storageWarningShown) {
+        alert("Не вдалося зберегти зміни у сховищі браузера. Перевір доступний обсяг пам’яті та експортуй резервну копію.");
+        storageWarningShown = true;
+      }
+      return false;
+    }
   }
 
   // Add a one-time set of demo tiles to the "Робота" group for drag-and-drop testing.
@@ -688,8 +737,30 @@
     else select.value = state.groups[0].id;
   }
 
-  function openModal(element) { element.classList.add("visible"); element.setAttribute("aria-hidden", "false"); }
-  function closeModal(element) { element.classList.remove("visible"); element.setAttribute("aria-hidden", "true"); }
+  let activeModal = null;
+  let modalReturnFocus = null;
+  function getModalFocusableElements(modal) {
+    return Array.from(modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      .filter(element => element.getClientRects().length > 0);
+  }
+  function openModal(element) {
+    modalReturnFocus = document.activeElement;
+    activeModal = element;
+    element.classList.add("visible");
+    element.setAttribute("aria-hidden", "false");
+    const focusable = getModalFocusableElements(element);
+    if (focusable.length) focusable[0].focus();
+  }
+  function closeModal(element) {
+    if (!element || !element.classList.contains("visible")) return;
+    element.classList.remove("visible");
+    element.setAttribute("aria-hidden", "true");
+    if (activeModal === element) {
+      activeModal = null;
+      if (modalReturnFocus && typeof modalReturnFocus.focus === "function") modalReturnFocus.focus();
+      modalReturnFocus = null;
+    }
+  }
   document.querySelectorAll("[data-close]").forEach(button => button.addEventListener("click", () => closeModal($(button.dataset.close))));
   [bookmarkModal, settingsModal].forEach(modal => modal.addEventListener("click", event => {
     if (event.target === modal) closeModal(modal);
@@ -965,8 +1036,8 @@
       );
       if (!confirmed) return;
 
+      if (!persist(importedState, true)) return;
       state = importedState;
-      persist();
       render();
       alert("Імпорт успішно завершено. Відновлено груп: " + groupCount + ", плиток: " + tileCount + ".");
     } catch (error) {
@@ -998,10 +1069,34 @@
       closeContextMenu();
       closeModal(bookmarkModal);
       closeModal(settingsModal);
+      return;
+    }
+    if (event.key !== "Tab" || !activeModal) return;
+    const focusable = getModalFocusableElements(activeModal);
+    if (!focusable.length) {
+      event.preventDefault();
+      activeModal.focus();
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && (document.activeElement === first || !activeModal.contains(document.activeElement))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (document.activeElement === last || !activeModal.contains(document.activeElement))) {
+      event.preventDefault();
+      first.focus();
     }
   });
 
-  // Persist migration and initialize the page.
-  persist();
+  // Save first-run defaults and successful legacy migrations only. If the
+  // existing state is unreadable, wait for an explicit valid backup import.
+  if (!storageRecoveryRequired) persist();
+  else {
+    console.warn("MySpeedDial запущено в режимі відновлення без перезапису старих даних.");
+    setTimeout(() => {
+      if (storageRecoveryRequired) alert("Не вдалося прочитати попередні дані MySpeedDial. Вони залишені без змін. Імпортуй резервну копію, щоб відновити роботу зі збереженням.");
+    }, 0);
+  }
   render();
 })();
