@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#171923">
   <title>MySpeedDial</title>
-  <link rel="stylesheet" href="css/style.css?v=20261225-v111">
+  <link rel="stylesheet" href="css/style.css?v=20261225-v112">
 </head>
 <body>
   <div class="page-shell">
     <header class="header">
-      <a class="logo" href="./" aria-label="MySpeedDial — головна">My <span>SpeedDial</span> <small class="app-version">(v1.0.11)</small></a>
+      <a class="logo" href="./" aria-label="MySpeedDial — головна">My <span>SpeedDial</span> <small class="app-version">(v1.0.12)</small></a>
       <div class="header-actions">
         <button class="button button-primary" id="settingsButton" type="button">⚙ Налаштування</button>
       </div>
@@ -107,17 +107,26 @@
 
             <section class="settings-panel" data-panel="backup">
               <h3>Резервна копія</h3>
-              <p class="help-text">JSON-файл містить групи, плитки, посилання на мініатюри та всі налаштування оформлення. Самі зображення в нього не копіюються.</p>
+              <p class="help-text">JSON містить групи, плитки, посилання на мініатюри та всі налаштування оформлення. Самі зображення в нього не копіюються.</p>
               <div class="backup-card">
                 <div class="backup-icon">↓</div><div class="backup-copy"><strong>Експорт налаштувань</strong><span>Завантажити резервну копію у форматі JSON.</span></div>
-                <button class="button button-quiet" id="exportButton" type="button">Експортувати</button>
+                <div class="backup-actions">
+                  <button class="button button-quiet" id="exportButton" type="button">Експортувати файл</button>
+                  <button class="button button-quiet" id="copyExportButton" type="button">Копіювати JSON</button>
+                </div>
               </div>
               <div class="backup-card">
-                <div class="backup-icon">↑</div><div class="backup-copy"><strong>Імпорт налаштувань</strong><span>Відновити плитки та оформлення з JSON-файлу.</span></div>
-                <button class="button button-quiet" id="importButton" type="button">Вибрати файл</button>
+                <div class="backup-icon">↑</div><div class="backup-copy"><strong>Імпорт налаштувань</strong><span>Відновити конфігурацію з JSON-файлу або тексту.</span></div>
+                <div class="backup-actions">
+                  <button class="button button-quiet" id="importButton" type="button">Вибрати файл</button>
+                  <button class="button button-quiet" id="pasteImportButton" type="button">Вставити JSON</button>
+                </div>
                 <input id="importFile" type="file" accept=".json,application/json" hidden>
               </div>
-              <p class="help-text">Імпорт замінить поточну конфігурацію. Перед заміною програма попросить підтвердження.</p>
+              <label for="importJsonText">Текст резервної копії JSON</label>
+              <textarea id="importJsonText" class="backup-json-input" rows="9" maxlength="5242880" placeholder="Натисни «Вставити JSON» або встав сюди JSON вручну..."></textarea>
+              <button class="button button-primary backup-import-action" id="importJsonButton" type="button">Імпортувати JSON</button>
+              <p class="help-text">Перед імпортом програма перевірить JSON і попросить підтвердження. Поточна конфігурація буде замінена.</p>
             </section>
           </div>
         </div>
@@ -138,6 +147,6 @@
   </div>
 
   <input id="quickImportFile" type="file" accept=".json,application/json" hidden>
-  <script src="js/app.js?v=20261225-v111" defer></script>
+  <script src="js/app.js?v=20261225-v112" defer></script>
 </body>
 </html>
