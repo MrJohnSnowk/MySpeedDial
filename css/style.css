@@ -41,7 +41,7 @@ button { color: inherit; }
 .button-primary { color: white; border-color: var(--accent); background: linear-gradient(145deg, var(--accent), var(--accent-strong)); box-shadow: 0 4px 12px rgba(35, 52, 115, .28); }
 .button-quiet { color: var(--text); background: var(--surface-raised); }
 .groups { display: flex; flex-wrap: wrap; gap: 11px; margin-bottom: 32px; }
-.group-tab { position: relative; padding: 10px 19px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-raised); color: var(--muted); cursor: pointer; font-weight: 600; transition: .18s; }
+.group-tab { position: relative; padding: 10px 19px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-raised); color: var(--muted); cursor: pointer; font-weight: 600; transition: color .2s ease, background .2s ease, border-color .2s ease, box-shadow .22s ease, transform .22s cubic-bezier(.2,.8,.2,1), filter .2s ease; }
 .group-tab:hover { color: var(--text); filter: brightness(1.1); }
 .group-tab.active { color: white; border-color: var(--accent); background: linear-gradient(145deg, var(--accent), var(--accent-strong)); box-shadow: 0 4px 12px rgba(35, 52, 115, .28); }
 .bookmarks {
@@ -53,12 +53,12 @@ button { color: inherit; }
   padding: 4px 3px 28px;
 }
 .bookmark, .add-tile { position: relative; width: 100%; min-width: 0; aspect-ratio: var(--tile-ratio) / 1; border-radius: var(--tile-radius); }
-.bookmark { isolation: isolate; overflow: visible; border: 1px solid rgba(190, 210, 255, .48); background: rgba(var(--tile-background-rgb, 39, 52, 77), var(--tile-background-opacity, 1)); box-shadow: 0 8px 24px rgba(0,0,0,.36), 0 18px 38px rgba(0,0,0,.22), inset 0 1px 2px rgba(255,255,255,.48), inset 0 -4px 8px rgba(0,0,0,.35); transition: transform .2s, box-shadow .2s, opacity .2s; }
+.bookmark { isolation: isolate; overflow: visible; border: 1px solid rgba(190, 210, 255, .48); background: rgba(var(--tile-background-rgb, 39, 52, 77), var(--tile-background-opacity, 1)); box-shadow: 0 8px 24px rgba(0,0,0,.36), 0 18px 38px rgba(0,0,0,.22), inset 0 1px 2px rgba(255,255,255,.48), inset 0 -4px 8px rgba(0,0,0,.35); transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .2s, opacity .2s, filter .2s; }
 .bookmark:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(0,0,0,.4), 0 22px 46px rgba(0,0,0,.25), inset 0 1px 3px rgba(255,255,255,.5); }
 .bookmark.dragging { opacity: .35; transform: scale(.97); }
 .bookmark.drag-over { outline: 3px solid var(--accent); outline-offset: 4px; }
 .bookmark-link { position: absolute; inset: 0; z-index: 1; display: block; overflow: hidden; border-radius: inherit; color: white; text-decoration: none; }
-.bookmark-thumbnail { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; object-position: center; }
+.bookmark-thumbnail { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; object-position: center; transition: transform .48s cubic-bezier(.2,.75,.25,1), filter .35s ease; }
 .bookmark-link::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(ellipse 75% 55% at 50% 20%, rgba(255,255,255,.34), rgba(255,255,255,.08) 55%, transparent 78%); box-shadow: inset 0 2px 4px rgba(255,255,255,.55), inset 0 0 12px rgba(255,255,255,.1); }
 .bookmark-link::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit; background: radial-gradient(ellipse 100% 100% at 50% 45%, transparent 48%, rgba(0,0,0,.08) 75%, rgba(0,0,0,.34) 100%), linear-gradient(90deg, rgba(0,0,0,.2), transparent 9%, transparent 91%, rgba(0,0,0,.2)); box-shadow: inset 0 0 2px 1px rgba(255,255,255,.42), inset 0 0 16px rgba(0,0,0,.18); }
 .bookmark-overlay { position: absolute; inset: 0; z-index: 1; background: linear-gradient(to bottom, rgba(0,0,0,.02) 25%, rgba(0,0,0,.08) 50%, rgba(0,0,0,.82) 100%); }
@@ -70,12 +70,10 @@ button { color: inherit; }
 .bookmark.no-title .bookmark-title { display: none; }
 .bookmark.no-title .bookmark-overlay { opacity: .15; }
 .bookmark.no-image { background: rgba(var(--tile-background-rgb, 39, 52, 77), var(--tile-background-opacity, 1)); }
-.add-tile { display: flex; justify-content: center; align-items: center; border: 1px dashed rgba(174,193,235,.5); color: var(--muted); background: rgba(120,140,185,.08); font-size: 46px; cursor: pointer; transition: .2s; }
+.add-tile { display: flex; justify-content: center; align-items: center; border: 1px dashed rgba(174,193,235,.5); color: var(--muted); background: rgba(120,140,185,.08); font-size: 46px; cursor: pointer; transition: color .22s ease, border-color .22s ease, background .22s ease, transform .24s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease; }
 .add-tile:hover { color: var(--text); border-color: var(--accent); background: rgba(130,156,255,.12); transform: translateY(-3px); }
 .reflection-enabled .bookmark { -webkit-box-reflect: below var(--reflection-distance, 4px) linear-gradient(to bottom, transparent 0%, rgba(0,0,0,var(--reflection-alpha-1,.012)) 20%, rgba(0,0,0,var(--reflection-alpha-2,.03)) 50%, rgba(0,0,0,var(--reflection-alpha-3,.06)) 85%, rgba(0,0,0,var(--reflection-alpha-4,.075)) 100%); }
 .empty-state { margin: 45px 0; text-align: center; color: var(--muted); }
-.footer { padding: 25px 0 5px; color: var(--muted); text-align: center; font-size: 12px; opacity: .75; }
-.footer span { padding: 0 6px; }
 .modal-overlay { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(5,8,16,.78); backdrop-filter: blur(8px); }
 .modal-overlay.visible { display: flex; }
 .modal { width: 100%; max-width: 490px; max-height: min(92vh, 900px); overflow: auto; padding: 27px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); color: var(--text); box-shadow: 0 25px 70px rgba(0,0,0,.48); }
@@ -102,12 +100,11 @@ button { color: inherit; }
 .settings-panel { display: none; }
 .settings-panel.active { display: block; }
 .settings-panel h3 { margin: 0 0 16px; font-size: 17px; }
+.settings-panel .tile-info-heading { margin-top: 22px; }
 .field-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 15px; }
 .help-text { color: var(--muted); font-size: 12px; line-height: 1.55; }
 .check-row { display: flex !important; align-items: center; gap: 10px; margin: 18px 0 !important; }
 .check-row input { width: 16px; height: 16px; accent-color: var(--accent); }
-.group-create-row { display: flex; gap: 9px; align-items: center; }
-.group-create-row input { flex: 1; min-width: 0; }
 .backup-card { display: flex; align-items: center; gap: 13px; margin: 12px 0; padding: 14px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-raised); }
 .backup-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 36px; border-radius: 9px; background: rgba(130,156,255,.16); color: var(--accent); font-size: 22px; }
 .backup-copy { display: grid; flex: 1; gap: 4px; min-width: 0; }
@@ -136,11 +133,10 @@ button { color: inherit; }
 @media (max-width: 390px) { .field-grid { grid-template-columns: 1fr; } .logo { font-size: 25px; } }
 
 
-/* Drag-and-drop: visible insertion slot, animated reflow and clear feedback. */
+/* --------------------------------------------------------------------------
+   Drag and drop: insertion slot, animated reflow and clear feedback.
+   -------------------------------------------------------------------------- */
 .bookmarks { position: relative; }
-.bookmark {
-  transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .2s, opacity .2s, filter .2s;
-}
 .bookmark.dragging {
   opacity: .72;
   filter: saturate(1.18) brightness(1.08);
@@ -213,23 +209,15 @@ button { color: inherit; }
 }
 
 
-/* Refined interaction motion: group transitions, tile reflow and hover feedback. */
-.group-tab {
-  transition: color .2s ease, background .2s ease, border-color .2s ease,
-    box-shadow .22s ease, transform .22s cubic-bezier(.2,.8,.2,1), filter .2s ease;
-}
+/* --------------------------------------------------------------------------
+   Interaction states: hover, focus, reflow and group transitions.
+   -------------------------------------------------------------------------- */
 .group-tab:hover {
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(0,0,0,.16);
 }
 .group-tab.active:hover {
   filter: brightness(1.06);
-}
-.bookmark {
-  will-change: transform;
-}
-.bookmark-thumbnail {
-  transition: transform .48s cubic-bezier(.2,.75,.25,1), filter .35s ease;
 }
 .bookmark:hover .bookmark-thumbnail,
 .bookmark:focus-within .bookmark-thumbnail {
@@ -252,10 +240,6 @@ button { color: inherit; }
   from { opacity: 0; transform: translateY(13px) scale(.975); filter: blur(2px); }
   to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
 }
-.add-tile {
-  transition: color .22s ease, border-color .22s ease, background .22s ease,
-    transform .24s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease;
-}
 .add-tile:hover {
   box-shadow: 0 9px 22px rgba(0,0,0,.2), 0 0 18px color-mix(in srgb, var(--accent) 18%, transparent);
 }
@@ -266,14 +250,18 @@ button { color: inherit; }
 
 
 
-/* Group navigation and version label. */
+/* --------------------------------------------------------------------------
+   Group navigation and application version.
+   -------------------------------------------------------------------------- */
 .subgroups{display:flex;flex-wrap:wrap;align-items:center;gap:11px;margin:-25px 0 28px 14px;padding:8px 0 0 15px;border-left:2px solid var(--accent)}
 .subgroups[hidden]{display:none}
 .app-version{font-size:.62em;font-weight:500;color:var(--muted);white-space:nowrap;vertical-align:middle}
 .context-menu[hidden]{display:none}
 
 
-/* JSON clipboard backup controls */
+/* --------------------------------------------------------------------------
+   JSON clipboard backup controls.
+   -------------------------------------------------------------------------- */
 .backup-actions {
   display: flex;
   flex-wrap: wrap;
@@ -292,9 +280,6 @@ button { color: inherit; }
   font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
   resize: vertical;
 }
-.backup-import-action {
-  margin-top: 10px;
-}
 @media (max-width: 620px) {
   .backup-actions {
     width: 100%;
@@ -306,7 +291,9 @@ button { color: inherit; }
 }
 
 
-/* Bookmark notes */
+/* --------------------------------------------------------------------------
+   Bookmark notes.
+   -------------------------------------------------------------------------- */
 .modal textarea { width: 100%; min-height: 76px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; outline: none; background: var(--surface-raised); color: var(--text); font: inherit; font-size: 14px; line-height: 1.45; resize: vertical; }
 .modal textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(130,156,255,.13); }
 .bookmark-hover-note { color: rgba(235,241,255,.94); font-size: 11px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
