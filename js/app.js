@@ -265,7 +265,6 @@
     renderGroups();
     renderBookmarks(groupChanged);
     renderGroupSelect();
-    if (settingsModal.classList.contains("visible")) renderGroupManager();
 
     if (previousTileRects.size) animateTileReflow(previousTileRects);
     lastRenderedGroup = state.activeGroup;
@@ -472,7 +471,6 @@
     state.activeGroup = subgroup.id;
     persist();
     render();
-    if (settingsModal.classList.contains("visible")) renderGroupManager();
   }
 
   function renderBookmarks(animateGroupChange = false) {
