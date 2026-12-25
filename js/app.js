@@ -380,15 +380,27 @@
     if (!group) return;
     groupContextMenu.replaceChildren();
 
-    const create = document.createElement("button");
-    create.type = "button";
-    create.textContent = group.parentId ? "＋ Додати нову підгрупу" : "＋ Додати нову групу";
-    create.addEventListener("click", () => {
+    // Create a new top-level group from any group context menu.
+    const createGroupButton = document.createElement("button");
+    createGroupButton.type = "button";
+    createGroupButton.textContent = "＋ Додати нову групу";
+    createGroupButton.addEventListener("click", () => {
       hideGroupContextMenu();
-      if (group.parentId) createSubgroup(group.parentId);
-      else createGroup();
+      createGroup();
     });
-    groupContextMenu.appendChild(create);
+    groupContextMenu.appendChild(createGroupButton);
+
+    // Subgroups are only available under root groups (one nesting level).
+    if (!group.parentId) {
+      const createSubgroupButton = document.createElement("button");
+      createSubgroupButton.type = "button";
+      createSubgroupButton.textContent = "＋ Додати підгрупу";
+      createSubgroupButton.addEventListener("click", () => {
+        hideGroupContextMenu();
+        createSubgroup(groupId);
+      });
+      groupContextMenu.appendChild(createSubgroupButton);
+    }
 
     const rename = document.createElement("button");
     rename.type = "button";
@@ -399,7 +411,11 @@
     const open = document.createElement("button");
     open.type = "button";
     open.textContent = "↗ Відкрити всі сайти";
-    open.addEventListener("click", () => { hideGroupContextMenu(); if (group.parentId) openSubgroupSites(groupId); else openGroupSites(groupId); });
+    open.addEventListener("click", () => {
+      hideGroupContextMenu();
+      if (group.parentId) openSubgroupSites(groupId);
+      else openGroupSites(groupId);
+    });
     groupContextMenu.appendChild(open);
 
     const divider = document.createElement("div");
