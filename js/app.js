@@ -292,10 +292,12 @@
 
   function renderGroups() {
     groupsElement.replaceChildren();
-    groupsElement.appendChild(makeGroupButton("all", "Усі"));
-    state.groups.filter(group => !group.parentId).forEach(group => {
-      groupsElement.appendChild(makeGroupButton(group.id, group.name));
-    });
+    if (state.groups.some(group => !group.parentId)) {
+      groupsElement.appendChild(makeGroupButton("all", "Усі"));
+      state.groups.filter(group => !group.parentId).forEach(group => {
+        groupsElement.appendChild(makeGroupControl(group.id, group.name));
+      });
+    }
 
     const selected = state.groups.find(group => group.id === state.activeGroup);
     const parent = selected && selected.parentId ? state.groups.find(group => group.id === selected.parentId) : selected;
@@ -303,7 +305,7 @@
     subgroupsElement.replaceChildren();
     subgroupsElement.hidden = childGroups.length === 0;
     if (childGroups.length) {
-      childGroups.forEach(group => subgroupsElement.appendChild(makeGroupButton(group.id, group.name)));
+      childGroups.forEach(group => subgroupsElement.appendChild(makeGroupControl(group.id, group.name, true)));
       const addSubgroupButton = document.createElement("button");
       addSubgroupButton.type = "button";
       addSubgroupButton.className = "group-tab subgroup-add-button";
@@ -321,7 +323,7 @@
     addButton.textContent = "+";
     addButton.title = "Додати групу";
     addButton.setAttribute("aria-label", "Додати групу");
-    addButton.addEventListener("click", () => { openSettings(); showSettingsTab("groupsSettings"); $("newGroupName").focus(); });
+    addButton.addEventListener("click", createGroup);
     groupsElement.appendChild(addButton);
   }
   function showDragHint(message) {
@@ -392,6 +394,24 @@
     return button;
   }
 
+  function makeGroupControl(id, name, isSubgroup = false) {
+    const wrap = document.createElement("div");
+    wrap.className = "group-control";
+    wrap.appendChild(makeGroupButton(id, name));
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "group-delete-button";
+    remove.textContent = "×";
+    remove.title = "Видалити " + (isSubgroup ? "підгрупу" : "групу") + " «" + name + "»";
+    remove.setAttribute("aria-label", remove.title);
+    remove.addEventListener("click", event => {
+      event.stopPropagation();
+      deleteGroup(id);
+    });
+    wrap.appendChild(remove);
+    return wrap;
+  }
+
   function showGroupContextMenu(groupId, x, y) {
     const group = state.groups.find(item => item.id === groupId);
     if (!group) return;
@@ -401,6 +421,9 @@
       create.addEventListener("click", () => { hideGroupContextMenu(); createSubgroup(groupId); });
       groupContextMenu.appendChild(create);
     }
+    const rename = document.createElement("button"); rename.type = "button"; rename.textContent = "✎ Перейменувати";
+    rename.addEventListener("click", () => { hideGroupContextMenu(); renameGroup(groupId); });
+    groupContextMenu.appendChild(rename);
     const open = document.createElement("button"); open.type = "button"; open.textContent = "↗ Відкрити всі сайти";
     open.addEventListener("click", () => { hideGroupContextMenu(); if (group.parentId) openSubgroupSites(groupId); else openGroupSites(groupId); });
     groupContextMenu.appendChild(open);
@@ -721,7 +744,6 @@
     settingsDraft = JSON.parse(JSON.stringify(state.settings));
     fillSettingsForm(settingsDraft);
     showSettingsTab("appearance");
-    renderGroupManager();
     openModal(settingsModal);
   }
   $("settingsButton").addEventListener("click", openSettings);
@@ -749,70 +771,61 @@
   }
   document.querySelectorAll(".settings-tab").forEach(button => button.addEventListener("click", () => showSettingsTab(button.dataset.tab)));
 
-  function renderGroupManager() {
-    const manager = $("groupManager");
-    manager.replaceChildren();
-    state.groups.forEach(group => {
-      const row = document.createElement("div");
-      row.className = "group-manager-row";
-      const name = document.createElement("strong");
-      name.textContent = group.name;
-      const rename = document.createElement("button");
-      rename.type = "button"; rename.className = "small-action"; rename.textContent = "Перейменувати";
-      rename.addEventListener("click", () => {
-        const nextName = prompt("Нова назва групи:", group.name);
-        if (nextName === null) return;
-        const cleanName = nextName.trim().slice(0, 40);
-        if (!cleanName) { alert("Назва групи не може бути порожньою."); return; }
-        if (state.groups.some(item => item.id !== group.id && item.name.toLocaleLowerCase() === cleanName.toLocaleLowerCase())) {
-          alert("Група з такою назвою вже існує."); return;
-        }
-        group.name = cleanName;
-        persist(); render();
-      });
-      const remove = document.createElement("button");
-      remove.type = "button"; remove.className = "small-action danger"; remove.textContent = "Видалити";
-      remove.disabled = !group.parentId && state.groups.filter(item => !item.parentId).length <= 1;
-      remove.addEventListener("click", () => {
-        if (remove.disabled) return;
-        if (group.parentId) {
-          const parent = state.groups.find(item => item.id === group.parentId);
-          if (!confirm("Видалити підгрупу «" + group.name + "»? Її сайти буде перенесено до «" + parent.name + "».")) return;
-          state.bookmarks.forEach(bookmark => { if (bookmark.groupId === group.id) bookmark.groupId = parent.id; });
-          state.groups = state.groups.filter(item => item.id !== group.id);
-          if (state.activeGroup === group.id) state.activeGroup = parent.id;
-        } else {
-          const destination = state.groups.find(item => !item.parentId && item.id !== group.id);
-          const childIds = state.groups.filter(item => item.parentId === group.id).map(item => item.id);
-          const removedIds = new Set([group.id, ...childIds]);
-          if (!confirm("Видалити групу «" + group.name + "» разом із підгрупами? Її сайти буде перенесено до «" + destination.name + "».")) return;
-          state.bookmarks.forEach(bookmark => { if (removedIds.has(bookmark.groupId)) bookmark.groupId = destination.id; });
-          state.groups = state.groups.filter(item => !removedIds.has(item.id));
-          if (removedIds.has(state.activeGroup)) state.activeGroup = destination.id;
-        }
-        persist(); render();
-      });
-      row.append(name, rename, remove);
-      manager.appendChild(row);
-    });
+  function renameGroup(groupId) {
+    const group = state.groups.find(item => item.id === groupId);
+    if (!group) return;
+    const nextName = prompt("Нова назва " + (group.parentId ? "підгрупи" : "групи") + ":", group.name);
+    if (nextName === null) return;
+    const cleanName = nextName.trim().slice(0, 40);
+    if (!cleanName) { alert("Назва не може бути порожньою."); return; }
+    if (state.groups.some(item => item.id !== group.id && item.name.toLocaleLowerCase() === cleanName.toLocaleLowerCase())) {
+      alert("Група або підгрупа з такою назвою вже існує."); return;
+    }
+    group.name = cleanName;
+    persist();
+    render();
+  }
+
+  function deleteGroup(groupId) {
+    const group = state.groups.find(item => item.id === groupId);
+    if (!group) return;
+    if (group.parentId) {
+      const parent = state.groups.find(item => item.id === group.parentId);
+      if (!parent || !confirm("Видалити підгрупу «" + group.name + "»? Її сайти буде перенесено до «" + parent.name + "».")) return;
+      state.bookmarks.forEach(bookmark => { if (bookmark.groupId === group.id) bookmark.groupId = parent.id; });
+      state.groups = state.groups.filter(item => item.id !== group.id);
+      if (state.activeGroup === group.id) state.activeGroup = parent.id;
+    } else {
+      const destination = state.groups.find(item => !item.parentId && item.id !== group.id);
+      if (!destination) {
+        alert("Не можна видалити останню групу. Спочатку створи іншу групу.");
+        return;
+      }
+      const childIds = state.groups.filter(item => item.parentId === group.id).map(item => item.id);
+      const removedIds = new Set([group.id, ...childIds]);
+      if (!confirm("Видалити групу «" + group.name + "» разом із підгрупами? Її сайти буде перенесено до «" + destination.name + "».")) return;
+      state.bookmarks.forEach(bookmark => { if (removedIds.has(bookmark.groupId)) bookmark.groupId = destination.id; });
+      state.groups = state.groups.filter(item => !removedIds.has(item.id));
+      if (removedIds.has(state.activeGroup)) state.activeGroup = destination.id;
+    }
+    persist();
+    render();
   }
 
   function createGroup() {
-    const input = $("newGroupName");
-    const name = input.value.trim().slice(0, 40);
-    if (!name) { alert("Вкажи назву групи."); input.focus(); return; }
-    if (state.groups.some(group => group.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
-      alert("Група з такою назвою вже існує."); return;
+    const name = prompt("Назва нової групи:");
+    if (name === null) return;
+    const cleanName = name.trim().slice(0, 40);
+    if (!cleanName) { alert("Назва групи не може бути порожньою."); return; }
+    if (state.groups.some(group => group.name.toLocaleLowerCase() === cleanName.toLocaleLowerCase())) {
+      alert("Група або підгрупа з такою назвою вже існує."); return;
     }
-    const group = { id: makeId(), name, parentId: null };
+    const group = { id: makeId(), name: cleanName, parentId: null };
     state.groups.push(group);
     state.activeGroup = group.id;
-    input.value = "";
-    persist(); render();
+    persist();
+    render();
   }
-  $("createGroupButton").addEventListener("click", createGroup);
-  $("newGroupName").addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); createGroup(); } });
-
   // BACKUP / RESTORE
   function exportBackup() {
     const backup = {
@@ -850,7 +863,6 @@
         persist();
         render();
         fillSettingsForm(state.settings);
-        renderGroupManager();
         alert("Налаштування успішно імпортовано. Плитки та мініатюри оновлено відповідно до резервної копії.");
       } catch (error) {
         alert("Не вдалося імпортувати файл: " + error.message);
