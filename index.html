@@ -5,18 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#171923">
   <title>MySpeedDial</title>
-  <link rel="stylesheet" href="css/style.css?v=20261225-v117">
+  <link rel="stylesheet" href="css/style.css?v=20261225-v118">
 </head>
 <body>
   <div class="page-shell">
     <header class="header">
-      <a class="logo" href="./" aria-label="MySpeedDial — головна">My <span>SpeedDial</span> <small class="app-version">(v1.0.17)</small></a>
+      <a class="logo" href="./" aria-label="MySpeedDial — головна">My <span>SpeedDial</span> <small class="app-version">(v1.0.18)</small></a>
       <div class="header-actions">
         <button class="button button-primary" id="settingsButton" type="button">⚙ Налаштування</button>
       </div>
     </header>
 
-    <nav class="groups" id="groups" aria-label="Групи сайтів"></nav><nav class="subgroups" id="subgroups" aria-label="Підгрупи сайтів" hidden></nav>
+    <nav class="groups" id="groups" aria-label="Групи сайтів"></nav>
+    <nav class="subgroups" id="subgroups" aria-label="Підгрупи сайтів" hidden></nav>
     <main>
       <section class="bookmarks" id="bookmarks" aria-label="Плитки сайтів"></section>
       <p class="empty-state" id="emptyState" hidden>У цій групі поки немає сайтів. Натисни «＋», щоб додати першу плитку.</p>
@@ -101,7 +102,7 @@
               </div>
               <p class="help-text">Відстань визначає проміжок між плиткою та відображенням, а насиченість — наскільки помітним буде відображення. 0% — майже непомітне, 100% — максимальне.</p>
               <label class="check-row"><input id="showTileTitles" type="checkbox"> Показувати назви сайтів на плитках</label>
-              <h3 style="margin-top:22px">Назва та інформація плитки</h3>
+              <h3 class="tile-info-heading">Назва та інформація плитки</h3>
               <div class="field-grid">
                 <div><label for="tileTitleColor">Колір назви</label><input id="tileTitleColor" type="color"></div>
                 <div><label for="tileTitleOpacity">Прозорість назви, %</label><input id="tileTitleOpacity" type="number" min="0" max="100" step="5"></div>
@@ -148,7 +149,6 @@
     <button type="button" data-action="delete" class="danger">× Видалити</button>
   </div>
 
-  <input id="quickImportFile" type="file" accept=".json,application/json" hidden>
-  <script src="js/app.js?v=20261225-v117" defer></script>
+  <script src="js/app.js?v=20261225-v118" defer></script>
 </body>
 </html>
