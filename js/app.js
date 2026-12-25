@@ -877,7 +877,7 @@
     render();
   }
   // BACKUP / RESTORE
-  function exportBackup() {
+  function createBackupText() {
     const backup = {
       app: "MySpeedDial",
       schemaVersion: 2,
@@ -889,7 +889,11 @@
         activeGroup: state.activeGroup
       }
     };
-    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    return JSON.stringify(backup, null, 2);
+  }
+
+  function exportBackup() {
+    const blob = new Blob([createBackupText()], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -900,30 +904,76 @@
     URL.revokeObjectURL(url);
   }
 
+  async function copyBackupToClipboard() {
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) {
+        throw new Error("Буфер обміну недоступний у цьому браузері.");
+      }
+      await navigator.clipboard.writeText(createBackupText());
+      alert("Повну резервну копію MySpeedDial скопійовано в буфер обміну.");
+    } catch (error) {
+      alert("Не вдалося скопіювати JSON: " + error.message + " Спробуй відкрити сторінку через HTTPS або скористайся експортом у файл.");
+    }
+  }
+
+  function applyBackupText(text, sourceLabel) {
+    if (!text || !text.trim()) {
+      alert("Поле JSON порожнє. Спочатку встав резервну копію.");
+      return;
+    }
+    if (text.length > 5 * 1024 * 1024) {
+      alert("Текст завеликий. Максимальний розмір резервної копії — 5 МБ.");
+      return;
+    }
+    try {
+      const parsed = JSON.parse(text);
+      const imported = normalizeImportedState(parsed);
+      if (!confirm("Імпорт замінить поточні групи, плитки та налаштування. Продовжити?")) return;
+      state = imported;
+      persist();
+      render();
+      fillSettingsForm(state.settings);
+      $("importJsonText").value = "";
+      alert("Налаштування успішно імпортовано. Плитки та мініатюри оновлено відповідно до резервної копії.");
+    } catch (error) {
+      alert("Не вдалося імпортувати " + sourceLabel + ": " + error.message);
+    }
+  }
+
+  async function pasteBackupFromClipboard() {
+    const field = $("importJsonText");
+    field.hidden = false;
+    field.focus();
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.readText) {
+        throw new Error("Читання буфера обміну недоступне. Встав JSON вручну в поле нижче.");
+      }
+      const text = await navigator.clipboard.readText();
+      if (!text) {
+        alert("Буфер обміну порожній.");
+        return;
+      }
+      field.value = text;
+      field.focus();
+    } catch (error) {
+      alert(error.message + " Якщо браузер запитає дозвіл на доступ до буфера обміну, дозволь його.");
+    }
+  }
+
   function importBackupFile(file) {
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) { alert("Файл завеликий. Максимальний розмір резервної копії — 5 МБ."); return; }
     const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result));
-        const imported = normalizeImportedState(parsed);
-        if (!confirm("Імпорт замінить поточні групи, плитки та налаштування. Продовжити?")) return;
-        state = imported;
-        persist();
-        render();
-        fillSettingsForm(state.settings);
-        alert("Налаштування успішно імпортовано. Плитки та мініатюри оновлено відповідно до резервної копії.");
-      } catch (error) {
-        alert("Не вдалося імпортувати файл: " + error.message);
-      }
-    };
+    reader.onload = () => applyBackupText(String(reader.result), "файл");
     reader.onerror = () => alert("Не вдалося прочитати вибраний файл.");
     reader.readAsText(file);
   }
 
   $("exportButton").addEventListener("click", exportBackup);
+  $("copyExportButton").addEventListener("click", copyBackupToClipboard);
   $("importButton").addEventListener("click", () => $("importFile").click());
+  $("pasteImportButton").addEventListener("click", pasteBackupFromClipboard);
+  $("importJsonButton").addEventListener("click", () => applyBackupText($("importJsonText").value, "текст"));
   $("importFile").addEventListener("change", event => {
     importBackupFile(event.target.files[0]);
     event.target.value = "";
