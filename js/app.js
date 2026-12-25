@@ -463,7 +463,27 @@
   function openSites(sites, label) {
     if (!sites.length) { alert("У " + label + " поки немає сайтів."); return; }
     if (sites.length > 5 && !confirm("Відкрити " + sites.length + " вкладок із сайтами в " + label + "?")) return;
-    sites.forEach(site => window.open(site.url, "_blank", "noopener,noreferrer"));
+
+    // Give every destination its own window target. Keep the calls synchronous
+    // inside the original click handler so the browser can associate them with
+    // the user's gesture and report any popup-blocked tabs.
+    let openedCount = 0;
+    sites.forEach((site, index) => {
+      const tab = window.open(site.url, "_blank");
+      if (tab) {
+        openedCount += 1;
+        try { tab.opener = null; } catch (_) {}
+      }
+    });
+
+    if (openedCount < sites.length) {
+      const blockedCount = sites.length - openedCount;
+      alert(
+        "Браузер дозволив відкрити " + openedCount + " із " + sites.length +
+        " вкладок. Решту (" + blockedCount + ") заблокував захист від спливаючих вікон. " +
+        "Дозвольте спливаючі вікна для MySpeedDial у налаштуваннях Chrome і повторіть дію."
+      );
+    }
   }
 
   function createSubgroup(parentId) {
