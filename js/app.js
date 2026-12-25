@@ -553,7 +553,8 @@
       hoverUrl.className = "bookmark-hover-url";
       hoverUrl.textContent = item.url;
       hoverInfo.append(hoverTitle, hoverUrl);
-      link.append(overlay, title, hoverInfo);
+      link.append(overlay, title);
+      tile.appendChild(hoverInfo);
       tile.appendChild(link);
 
       tile.addEventListener("contextmenu", event => {
