@@ -299,13 +299,19 @@
 
     const selected = state.groups.find(group => group.id === state.activeGroup);
     const parent = selected && selected.parentId ? state.groups.find(group => group.id === selected.parentId) : selected;
+    const childGroups = parent ? state.groups.filter(group => group.parentId === parent.id) : [];
     subgroupsElement.replaceChildren();
-    subgroupsElement.hidden = !parent;
-    if (parent) {
-      const direct = makeGroupButton(parent.id, "Усі в «" + parent.name + "»");
-      direct.classList.add("subgroup-direct");
-      subgroupsElement.appendChild(direct);
-      state.groups.filter(group => group.parentId === parent.id).forEach(group => subgroupsElement.appendChild(makeGroupButton(group.id, group.name)));
+    subgroupsElement.hidden = childGroups.length === 0;
+    if (childGroups.length) {
+      childGroups.forEach(group => subgroupsElement.appendChild(makeGroupButton(group.id, group.name)));
+      const addSubgroupButton = document.createElement("button");
+      addSubgroupButton.type = "button";
+      addSubgroupButton.className = "group-tab subgroup-add-button";
+      addSubgroupButton.textContent = "+";
+      addSubgroupButton.title = "Додати підгрупу";
+      addSubgroupButton.setAttribute("aria-label", "Додати підгрупу");
+      addSubgroupButton.addEventListener("click", () => createSubgroup(parent.id));
+      subgroupsElement.appendChild(addSubgroupButton);
     }
 
     const addButton = document.createElement("button");
