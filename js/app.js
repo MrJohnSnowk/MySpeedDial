@@ -19,7 +19,9 @@
     pageWidth: 1400,
     tileRatio: 1.15,
     reflection: true,
-    showTileTitles: true
+    showTileTitles: true,
+    tileTitleColor: "#ffffff",
+    tileTitleOpacity: 100
   };
 
   const makeId = () => (window.crypto && crypto.randomUUID)
@@ -145,7 +147,7 @@
 
     const incomingSettings = data.settings && typeof data.settings === "object" ? data.settings : {};
     const settings = { ...DEFAULT_SETTINGS };
-    ["theme", "backgroundColor", "accentColor", "backgroundImage", "tileWidth", "columns", "tileGap", "tileRadius", "pageWidth", "tileRatio", "reflection", "showTileTitles"].forEach(key => {
+    ["theme", "backgroundColor", "accentColor", "backgroundImage", "tileWidth", "columns", "tileGap", "tileRadius", "pageWidth", "tileRatio", "reflection", "showTileTitles", "tileTitleColor", "tileTitleOpacity"].forEach(key => {
       if (Object.prototype.hasOwnProperty.call(incomingSettings, key)) settings[key] = incomingSettings[key];
     });
     settings.theme = settings.theme === "light" ? "light" : "dark";
@@ -161,6 +163,8 @@
     settings.tileRatio = [0.85,1,1.15,1.4].includes(Number(settings.tileRatio)) ? Number(settings.tileRatio) : DEFAULT_SETTINGS.tileRatio;
     settings.reflection = Boolean(settings.reflection);
     settings.showTileTitles = settings.showTileTitles !== false;
+    settings.tileTitleColor = /^#[0-9a-f]{6}$/i.test(settings.tileTitleColor) ? settings.tileTitleColor : DEFAULT_SETTINGS.tileTitleColor;
+    settings.tileTitleOpacity = clampNumber(settings.tileTitleOpacity, 0, 100, DEFAULT_SETTINGS.tileTitleOpacity);
 
     const activeGroup = data.activeGroup === "all" || groups.some(group => group.id === data.activeGroup)
       ? data.activeGroup : "all";
@@ -239,6 +243,9 @@
     root.style.setProperty("--tile-gap", settings.tileGap + "px");
     root.style.setProperty("--tile-radius", settings.tileRadius + "px");
     root.style.setProperty("--tile-ratio", String(settings.tileRatio));
+    const titleHex = settings.tileTitleColor || DEFAULT_SETTINGS.tileTitleColor;
+    const titleRgb = [1, 3, 5].map(index => parseInt(titleHex.slice(index, index + 2), 16)).join(", ");
+    root.style.setProperty("--tile-title-color", "rgba(" + titleRgb + ", " + (Number(settings.tileTitleOpacity) / 100) + ")");
     root.style.setProperty("--accent", settings.accentColor);
     document.body.style.backgroundColor = settings.backgroundColor;
     document.body.style.backgroundImage = settings.backgroundImage
@@ -507,7 +514,16 @@
       const title = document.createElement("div");
       title.className = "bookmark-title";
       title.textContent = item.title;
-      link.append(overlay, title);
+      const hoverInfo = document.createElement("div");
+      hoverInfo.className = "bookmark-hover-info";
+      const hoverTitle = document.createElement("span");
+      hoverTitle.className = "bookmark-hover-title";
+      hoverTitle.textContent = item.title;
+      const hoverUrl = document.createElement("span");
+      hoverUrl.className = "bookmark-hover-url";
+      hoverUrl.textContent = item.url;
+      hoverInfo.append(hoverTitle, hoverUrl);
+      link.append(overlay, title, hoverInfo);
       tile.appendChild(link);
 
       tile.addEventListener("contextmenu", event => {
@@ -717,6 +733,7 @@
   const settingFields = {
     theme: "themeSelect", backgroundColor: "backgroundColor", accentColor: "accentColor",
     backgroundImage: "backgroundImage", tileWidth: "tileWidth", columns: "columns",
+    tileTitleColor: "tileTitleColor", tileTitleOpacity: "tileTitleOpacity",
     tileGap: "tileGap", tileRadius: "tileRadius",
     tileRatio: "tileRatio", reflection: "reflection", showTileTitles: "showTileTitles"
   };
@@ -727,7 +744,7 @@
       const element = $(settingFields[key]);
       result[key] = element.type === "checkbox" ? element.checked : element.value;
     });
-    ["tileWidth", "columns", "tileGap", "tileRadius", "tileRatio"].forEach(key => {
+    ["tileWidth", "columns", "tileGap", "tileRadius", "tileRatio", "tileTitleOpacity"].forEach(key => {
       result[key] = Number(result[key]);
     });
     return result;
