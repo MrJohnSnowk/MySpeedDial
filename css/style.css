@@ -62,7 +62,11 @@ button { color: inherit; }
 .bookmark-link::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(ellipse 75% 55% at 50% 20%, rgba(255,255,255,.34), rgba(255,255,255,.08) 55%, transparent 78%); box-shadow: inset 0 2px 4px rgba(255,255,255,.55), inset 0 0 12px rgba(255,255,255,.1); }
 .bookmark-link::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit; background: radial-gradient(ellipse 100% 100% at 50% 45%, transparent 48%, rgba(0,0,0,.08) 75%, rgba(0,0,0,.34) 100%), linear-gradient(90deg, rgba(0,0,0,.2), transparent 9%, transparent 91%, rgba(0,0,0,.2)); box-shadow: inset 0 0 2px 1px rgba(255,255,255,.42), inset 0 0 16px rgba(0,0,0,.18); }
 .bookmark-overlay { position: absolute; inset: 0; z-index: 1; background: linear-gradient(to bottom, rgba(0,0,0,.02) 25%, rgba(0,0,0,.08) 50%, rgba(0,0,0,.82) 100%); }
-.bookmark-title { position: absolute; z-index: 4; bottom: 0; left: 0; right: 0; padding: 25px 10px 13px; text-align: center; font-size: 14px; font-weight: 650; color: white; overflow-wrap: anywhere; text-shadow: 0 2px 5px rgba(0,0,0,.9); }
+.bookmark-title { position: absolute; z-index: 4; bottom: 0; left: 0; right: 0; padding: 25px 10px 13px; text-align: center; font-size: 14px; font-weight: 650; color: var(--tile-title-color, #fff); overflow-wrap: anywhere; text-shadow: 0 2px 5px rgba(0,0,0,.9); transition: opacity .22s ease, transform .22s ease; }
+.bookmark-hover-info { position: absolute; z-index: 5; left: 9px; right: 9px; top: 9px; display: grid; gap: 5px; padding: 10px 11px; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; background: rgba(12,16,27,.78); color: #fff; text-align: left; opacity: 0; transform: translateY(-7px); transition: opacity .22s ease, transform .22s ease; pointer-events: none; backdrop-filter: blur(10px); box-shadow: 0 5px 18px rgba(0,0,0,.22); }
+.bookmark:hover .bookmark-hover-info, .bookmark:focus-within .bookmark-hover-info { opacity: 1; transform: translateY(0); }
+.bookmark-hover-title { font-size: 12px; font-weight: 750; line-height: 1.25; overflow-wrap: anywhere; }
+.bookmark-hover-url { color: rgba(235,241,255,.82); font-size: 10px; line-height: 1.35; overflow-wrap: anywhere; word-break: break-word; }
 .bookmark.no-title .bookmark-title { display: none; }
 .bookmark.no-title .bookmark-overlay { opacity: .15; }
 .bookmark.no-image { background: radial-gradient(ellipse at 50% 20%, #60759b, #27344d 75%); }
