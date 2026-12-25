@@ -16,8 +16,11 @@
     columns: 0,
     tileGap: 25,
     tileRadius: 19,
+    // Kept for compatibility with older backups; current layout is responsive.
     pageWidth: 1400,
     tileRatio: 1.15,
+    tileBackgroundColor: "#27344d",
+    tileBackgroundOpacity: 100,
     reflection: true,
     showTileTitles: true,
     tileTitleColor: "#ffffff",
@@ -88,12 +91,27 @@
     }
   }
 
+  // Keep unreadable primary data untouched until the user explicitly restores a backup.
+  let storageRecoveryRequired = false;
+  let storageWarningShown = false;
+
   function loadState() {
+    let raw;
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return normalizeImportedState(JSON.parse(raw));
+      raw = localStorage.getItem(STORAGE_KEY);
     } catch (error) {
-      console.warn("Не вдалося прочитати збережені дані MySpeedDial:", error);
+      storageRecoveryRequired = true;
+      console.error("Не вдалося отримати доступ до сховища MySpeedDial:", error);
+      return createDefaultState();
+    }
+    if (raw) {
+      try {
+        return normalizeImportedState(JSON.parse(raw));
+      } catch (error) {
+        storageRecoveryRequired = true;
+        console.error("Збережені дані MySpeedDial не пройшли перевірку:", error);
+        return createDefaultState();
+      }
     }
     return migrateLegacyData() || createDefaultState();
   }
@@ -108,28 +126,39 @@
     if (input.app && input.app !== "MySpeedDial") throw new Error("Це резервна копія іншої програми.");
     if (input.schemaVersion && Number(input.schemaVersion) > 2) throw new Error("Формат резервної копії новіший за цю версію MySpeedDial.");
 
+    // Validate identifiers and relationships before constructing the live state.
     const rawGroups = Array.isArray(data.groups) ? data.groups : defaultGroups();
     if (!rawGroups.length) throw new Error("У резервній копії має бути хоча б одна група.");
+    if (rawGroups.length > 100) throw new Error("У файлі забагато груп (максимум 100).");
     const groups = [];
-    const usedIds = new Set();
+    const groupIds = new Set();
+    const groupNames = new Set();
     rawGroups.forEach((group, index) => {
-      const name = String(group && group.name || "").trim().slice(0, 40);
+      if (!group || typeof group !== "object") throw new Error("Одна з груп має некоректний формат.");
+      const name = String(group.name || "").trim().slice(0, 40);
       if (!name) throw new Error("Назва однієї з груп порожня.");
-      let id = String(group.id || "group-" + index);
-      if (usedIds.has(id)) id = makeId();
-      usedIds.add(id);
+      const normalizedName = name.toLocaleLowerCase();
+      if (groupNames.has(normalizedName)) throw new Error("Назви груп і підгруп мають бути унікальними.");
+      groupNames.add(normalizedName);
+      const id = String(group.id || "group-" + index).trim();
+      if (!id || groupIds.has(id)) throw new Error("У резервній копії знайдено порожній або повторюваний ID групи.");
+      groupIds.add(id);
       groups.push({ id, name, parentId: null });
     });
-
+    // Resolve parent links after collecting all IDs, independent of JSON order.
     rawGroups.forEach((rawGroup, index) => {
-      const parentId = rawGroup && rawGroup.parentId ? String(rawGroup.parentId) : null;
-      const parent = groups.find(candidate => candidate.id === parentId);
-      groups[index].parentId = parent && parent.parentId === null && parent.id !== groups[index].id ? parent.id : null;
+      const parentId = rawGroup.parentId ? String(rawGroup.parentId) : null;
+      if (!parentId) return;
+      const parentIndex = groups.findIndex(candidate => candidate.id === parentId);
+      if (parentIndex < 0 || parentIndex === index) throw new Error("У резервній копії знайдено некоректне посилання на батьківську групу.");
+      if (rawGroups[parentIndex].parentId) throw new Error("Підтримується лише один рівень вкладеності груп.");
+      groups[index].parentId = parentId;
     });
     const rawBookmarks = Array.isArray(data.bookmarks) ? data.bookmarks : [];
     if (rawBookmarks.length > 1000) throw new Error("У файлі забагато плиток (максимум 1000).");
+    const bookmarkIds = new Set();
     const bookmarks = rawBookmarks.map((item, index) => {
-      if (!item || !String(item.title || "").trim() || !isHttpUrl(item.url)) {
+      if (!item || typeof item !== "object" || !String(item.title || "").trim() || !isHttpUrl(item.url)) {
         throw new Error("Одна з плиток має некоректну назву або адресу сайту.");
       }
       const oldGroupName = item.group;
@@ -139,8 +168,11 @@
         groupId = byName ? byName.id : groups[0].id;
       }
       if (!isHttpUrl(item.imageUrl || "", true)) throw new Error("Одна з мініатюр має некоректне посилання. Дозволені лише HTTP та HTTPS.");
+      const id = String(item.id || "bookmark-" + index + "-" + makeId()).trim();
+      if (!id || bookmarkIds.has(id)) throw new Error("У резервній копії знайдено порожній або повторюваний ID плитки.");
+      bookmarkIds.add(id);
       return {
-        id: String(item.id || "bookmark-" + index + "-" + makeId()),
+        id,
         title: String(item.title).trim().slice(0, 80),
         url: new URL(item.url).href,
         imageUrl: item.imageUrl ? new URL(item.imageUrl).href : "",
@@ -151,7 +183,7 @@
 
     const incomingSettings = data.settings && typeof data.settings === "object" ? data.settings : {};
     const settings = { ...DEFAULT_SETTINGS };
-    ["theme", "backgroundColor", "accentColor", "backgroundImage", "tileWidth", "columns", "tileGap", "tileRadius", "pageWidth", "tileRatio", "reflection", "showTileTitles", "tileTitleColor", "tileTitleOpacity", "reflectionDistance", "reflectionOpacity"].forEach(key => {
+    ["theme", "backgroundColor", "accentColor", "backgroundImage", "tileWidth", "columns", "tileGap", "tileRadius", "pageWidth", "tileRatio", "tileBackgroundColor", "tileBackgroundOpacity", "reflection", "showTileTitles", "tileTitleColor", "tileTitleOpacity", "reflectionDistance", "reflectionOpacity"].forEach(key => {
       if (Object.prototype.hasOwnProperty.call(incomingSettings, key)) settings[key] = incomingSettings[key];
     });
     settings.theme = settings.theme === "light" ? "light" : "dark";
@@ -165,6 +197,8 @@
     settings.tileRadius = clampNumber(settings.tileRadius, 0, 40, DEFAULT_SETTINGS.tileRadius);
     settings.pageWidth = clampNumber(settings.pageWidth, 600, 2200, DEFAULT_SETTINGS.pageWidth);
     settings.tileRatio = [0.85,1,1.15,1.4].includes(Number(settings.tileRatio)) ? Number(settings.tileRatio) : DEFAULT_SETTINGS.tileRatio;
+    settings.tileBackgroundColor = /^#[0-9a-f]{6}$/i.test(settings.tileBackgroundColor) ? settings.tileBackgroundColor : DEFAULT_SETTINGS.tileBackgroundColor;
+    settings.tileBackgroundOpacity = clampNumber(settings.tileBackgroundOpacity, 0, 100, DEFAULT_SETTINGS.tileBackgroundOpacity);
     settings.reflection = Boolean(settings.reflection);
     settings.reflectionDistance = clampNumber(settings.reflectionDistance, 0, 30, DEFAULT_SETTINGS.reflectionDistance);
     settings.reflectionOpacity = clampNumber(settings.reflectionOpacity, 0, 100, DEFAULT_SETTINGS.reflectionOpacity);
@@ -204,13 +238,33 @@
   const contextMenu = $("contextMenu");
   const groupContextMenu = $("groupContextMenu");
 
-  function persist() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  function persist(nextState = state, allowRecovery = false) {
+    if (storageRecoveryRequired && !allowRecovery) {
+      if (!storageWarningShown) {
+        alert("Збережені дані не вдалося прочитати. Щоб не перезаписати їх автоматично, збереження призупинено. Імпортуй справну резервну копію в розділі «Налаштування → Імпорт / експорт».");
+        storageWarningShown = true;
+      }
+      return false;
+    }
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+      storageRecoveryRequired = false;
+      storageWarningShown = false;
+      return true;
+    } catch (error) {
+      console.error("Не вдалося зберегти дані MySpeedDial:", error);
+      if (!storageWarningShown) {
+        alert("Не вдалося зберегти зміни у сховищі браузера. Перевір доступний обсяг пам’яті та експортуй резервну копію.");
+        storageWarningShown = true;
+      }
+      return false;
+    }
   }
 
-  // Add a one-time set of demo tiles to the "Робота" group for drag-and-drop testing.
-  // A separate marker prevents deleted demo tiles from reappearing on every reload.
-  if (localStorage.getItem("mySpeedDialWorkDemoTiles_v1") !== "done") {
+  // Keep the existing one-time demo data behavior. Guard storage access so
+  // restricted browser storage cannot prevent the application from starting.
+  try {
+    if (localStorage.getItem("mySpeedDialWorkDemoTiles_v1") !== "done") {
     const workGroup = state.groups.find(group => group.id === "work" || group.name === "Робота");
     if (workGroup) {
       const demoTiles = [["test-work-01","Google Workspace","https://workspace.google.com/","photo-1498050108023-c5249f4df085"],["test-work-02","Notion","https://www.notion.so/","photo-1497366754035-f200968a6e72"],["test-work-03","Trello","https://trello.com/","photo-1524758631624-e2822e304c36"],["test-work-04","Slack","https://slack.com/","photo-1521737711867-e3b97375f902"],["test-work-05","Zoom","https://zoom.us/","photo-1497366216548-37526070297c"],["test-work-06","GitHub","https://github.com/","photo-1519389950473-47ba0277781c"],["test-work-07","Stack Overflow","https://stackoverflow.com/","photo-1516321318423-f06f85e504b3"],["test-work-08","MDN Web Docs","https://developer.mozilla.org/","photo-1553877522-43269d4ea984"],["test-work-09","Visual Studio Code","https://code.visualstudio.com/","photo-1531482615713-2afd69097998"],["test-work-10","Figma","https://www.figma.com/","photo-1556761175-b413da4baf72"],["test-work-11","ChatGPT","https://chatgpt.com/","photo-1522202176988-66273c2fd55f"],["test-work-12","Gmail","https://mail.google.com/","photo-1497366811353-6870744d04b2"],["test-work-13","Google Drive","https://drive.google.com/","photo-1522071820081-009f0129c71c"],["test-work-14","Google Calendar","https://calendar.google.com/","photo-1504384308090-c894fdcc538d"],["test-work-15","YouTube","https://www.youtube.com/","photo-1492619375914-88005aa9e8fb"],["test-work-16","Unsplash","https://unsplash.com/","photo-1470770841072-f978cf4d019e"],["test-work-17","Wikipedia","https://www.wikipedia.org/","photo-1455390582262-044cdead277a"],["test-work-18","LinkedIn","https://www.linkedin.com/","photo-1521737604893-d14cc237f11d"],["test-work-19","Jira","https://www.atlassian.com/software/jira","photo-1552664730-d307ca884978"],["test-work-20","Dropbox","https://www.dropbox.com/","photo-1486406146926-c627a92ad1ab"]].map(([id, title, url, photo]) => ({
@@ -226,7 +280,10 @@
       });
       persist();
     }
-    localStorage.setItem("mySpeedDialWorkDemoTiles_v1", "done");
+      localStorage.setItem("mySpeedDialWorkDemoTiles_v1", "done");
+    }
+  } catch (error) {
+    console.warn("Не вдалося перевірити маркер демонстраційних плиток:", error);
   }
 
   function updateEffectiveTileColumns() {
@@ -249,6 +306,10 @@
     root.style.setProperty("--tile-gap", settings.tileGap + "px");
     root.style.setProperty("--tile-radius", settings.tileRadius + "px");
     root.style.setProperty("--tile-ratio", String(settings.tileRatio));
+    const tileBackgroundHex = settings.tileBackgroundColor || DEFAULT_SETTINGS.tileBackgroundColor;
+    const tileBackgroundRgb = [1, 3, 5].map(index => parseInt(tileBackgroundHex.slice(index, index + 2), 16)).join(", ");
+    root.style.setProperty("--tile-background-rgb", tileBackgroundRgb);
+    root.style.setProperty("--tile-background-opacity", String(Number(settings.tileBackgroundOpacity) / 100));
     const titleHex = settings.tileTitleColor || DEFAULT_SETTINGS.tileTitleColor;
     const titleRgb = [1, 3, 5].map(index => parseInt(titleHex.slice(index, index + 2), 16)).join(", ");
     root.style.setProperty("--tile-title-color", "rgba(" + titleRgb + ", " + (Number(settings.tileTitleOpacity) / 100) + ")");
@@ -680,8 +741,30 @@
     else select.value = state.groups[0].id;
   }
 
-  function openModal(element) { element.classList.add("visible"); element.setAttribute("aria-hidden", "false"); }
-  function closeModal(element) { element.classList.remove("visible"); element.setAttribute("aria-hidden", "true"); }
+  let activeModal = null;
+  let modalReturnFocus = null;
+  function getModalFocusableElements(modal) {
+    return Array.from(modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      .filter(element => element.getClientRects().length > 0);
+  }
+  function openModal(element) {
+    modalReturnFocus = document.activeElement;
+    activeModal = element;
+    element.classList.add("visible");
+    element.setAttribute("aria-hidden", "false");
+    const focusable = getModalFocusableElements(element);
+    if (focusable.length) focusable[0].focus();
+  }
+  function closeModal(element) {
+    if (!element || !element.classList.contains("visible")) return;
+    element.classList.remove("visible");
+    element.setAttribute("aria-hidden", "true");
+    if (activeModal === element) {
+      activeModal = null;
+      if (modalReturnFocus && typeof modalReturnFocus.focus === "function") modalReturnFocus.focus();
+      modalReturnFocus = null;
+    }
+  }
   document.querySelectorAll("[data-close]").forEach(button => button.addEventListener("click", () => closeModal($(button.dataset.close))));
   [bookmarkModal, settingsModal].forEach(modal => modal.addEventListener("click", event => {
     if (event.target === modal) closeModal(modal);
@@ -776,7 +859,8 @@
     backgroundImage: "backgroundImage", tileWidth: "tileWidth", columns: "columns",
     tileTitleColor: "tileTitleColor", tileTitleOpacity: "tileTitleOpacity",
     tileGap: "tileGap", tileRadius: "tileRadius",
-    tileRatio: "tileRatio", reflection: "reflection", reflectionDistance: "reflectionDistance",
+    tileRatio: "tileRatio", tileBackgroundColor: "tileBackgroundColor", tileBackgroundOpacity: "tileBackgroundOpacity",
+    reflection: "reflection", reflectionDistance: "reflectionDistance",
     reflectionOpacity: "reflectionOpacity", showTileTitles: "showTileTitles"
   };
 
@@ -786,7 +870,7 @@
       const element = $(settingFields[key]);
       result[key] = element.type === "checkbox" ? element.checked : element.value;
     });
-    ["tileWidth", "columns", "tileGap", "tileRadius", "tileRatio", "tileTitleOpacity", "reflectionDistance", "reflectionOpacity"].forEach(key => {
+    ["tileWidth", "columns", "tileGap", "tileRadius", "tileRatio", "tileBackgroundOpacity", "tileTitleOpacity", "reflectionDistance", "reflectionOpacity"].forEach(key => {
       result[key] = Number(result[key]);
     });
     return result;
@@ -956,8 +1040,8 @@
       );
       if (!confirmed) return;
 
+      if (!persist(importedState, true)) return;
       state = importedState;
-      persist();
       render();
       alert("Імпорт успішно завершено. Відновлено груп: " + groupCount + ", плиток: " + tileCount + ".");
     } catch (error) {
@@ -989,10 +1073,34 @@
       closeContextMenu();
       closeModal(bookmarkModal);
       closeModal(settingsModal);
+      return;
+    }
+    if (event.key !== "Tab" || !activeModal) return;
+    const focusable = getModalFocusableElements(activeModal);
+    if (!focusable.length) {
+      event.preventDefault();
+      activeModal.focus();
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && (document.activeElement === first || !activeModal.contains(document.activeElement))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (document.activeElement === last || !activeModal.contains(document.activeElement))) {
+      event.preventDefault();
+      first.focus();
     }
   });
 
-  // Persist migration and initialize the page.
-  persist();
+  // Save first-run defaults and successful legacy migrations only. If the
+  // existing state is unreadable, wait for an explicit valid backup import.
+  if (!storageRecoveryRequired) persist();
+  else {
+    console.warn("MySpeedDial запущено в режимі відновлення без перезапису старих даних.");
+    setTimeout(() => {
+      if (storageRecoveryRequired) alert("Не вдалося прочитати попередні дані MySpeedDial. Вони залишені без змін. Імпортуй резервну копію, щоб відновити роботу зі збереженням.");
+    }, 0);
+  }
   render();
 })();
