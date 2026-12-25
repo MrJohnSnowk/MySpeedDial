@@ -380,18 +380,18 @@
     if (!group) return;
     groupContextMenu.replaceChildren();
 
-    // Create a new top-level group from any group context menu.
-    const createGroupButton = document.createElement("button");
-    createGroupButton.type = "button";
-    createGroupButton.textContent = "＋ Додати нову групу";
-    createGroupButton.addEventListener("click", () => {
-      hideGroupContextMenu();
-      createGroup();
-    });
-    groupContextMenu.appendChild(createGroupButton);
-
-    // Subgroups are only available under root groups (one nesting level).
+    // A new top-level group can be created from a root group's context menu only.
     if (!group.parentId) {
+      const createGroupButton = document.createElement("button");
+      createGroupButton.type = "button";
+      createGroupButton.textContent = "＋ Додати нову групу";
+      createGroupButton.addEventListener("click", () => {
+        hideGroupContextMenu();
+        createGroup();
+      });
+      groupContextMenu.appendChild(createGroupButton);
+
+      // Subgroups are only available under root groups (one nesting level).
       const createSubgroupButton = document.createElement("button");
       createSubgroupButton.type = "button";
       createSubgroupButton.textContent = "＋ Додати підгрупу";
