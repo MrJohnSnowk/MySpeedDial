@@ -252,10 +252,10 @@
     root.style.setProperty("--tile-title-color", "rgba(" + titleRgb + ", " + (Number(settings.tileTitleOpacity) / 100) + ")");
     root.style.setProperty("--reflection-distance", settings.reflectionDistance + "px");
     const reflectionStrength = Number(settings.reflectionOpacity) / 100;
-    root.style.setProperty("--reflection-alpha-1", String(0.012 * reflectionStrength));
-    root.style.setProperty("--reflection-alpha-2", String(0.03 * reflectionStrength));
-    root.style.setProperty("--reflection-alpha-3", String(0.06 * reflectionStrength));
-    root.style.setProperty("--reflection-alpha-4", String(0.075 * reflectionStrength));
+    root.style.setProperty("--reflection-alpha-1", String(0.12 * reflectionStrength));
+    root.style.setProperty("--reflection-alpha-2", String(0.30 * reflectionStrength));
+    root.style.setProperty("--reflection-alpha-3", String(0.62 * reflectionStrength));
+    root.style.setProperty("--reflection-alpha-4", String(0.88 * reflectionStrength));
     root.style.setProperty("--accent", settings.accentColor);
     document.body.style.backgroundColor = settings.backgroundColor;
     document.body.style.backgroundImage = settings.backgroundImage
