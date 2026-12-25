@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "MySpeedDial — New Tab",
+  "version": "1.0.0",
+  "description": "Персональна сторінка швидкого доступу до сайтів у новій вкладці Chrome. Базується на MySpeedDial v1.0.13.",
+  "chrome_url_overrides": {
+    "newtab": "index.html"
+  }
+}
