@@ -53,7 +53,7 @@ button { color: inherit; }
   padding: 4px 3px 28px;
 }
 .bookmark, .add-tile { position: relative; width: 100%; min-width: 0; aspect-ratio: var(--tile-ratio) / 1; border-radius: var(--tile-radius); }
-.bookmark { isolation: isolate; overflow: visible; border: 1px solid rgba(190, 210, 255, .48); background: linear-gradient(145deg, #526486, #202b43); box-shadow: 0 8px 24px rgba(0,0,0,.36), 0 18px 38px rgba(0,0,0,.22), inset 0 1px 2px rgba(255,255,255,.48), inset 0 -4px 8px rgba(0,0,0,.35); transition: transform .2s, box-shadow .2s, opacity .2s; }
+.bookmark { isolation: isolate; overflow: visible; border: 1px solid rgba(190, 210, 255, .48); background: rgba(var(--tile-background-rgb, 39, 52, 77), var(--tile-background-opacity, 1)); box-shadow: 0 8px 24px rgba(0,0,0,.36), 0 18px 38px rgba(0,0,0,.22), inset 0 1px 2px rgba(255,255,255,.48), inset 0 -4px 8px rgba(0,0,0,.35); transition: transform .2s, box-shadow .2s, opacity .2s; }
 .bookmark:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(0,0,0,.4), 0 22px 46px rgba(0,0,0,.25), inset 0 1px 3px rgba(255,255,255,.5); }
 .bookmark.dragging { opacity: .35; transform: scale(.97); }
 .bookmark.drag-over { outline: 3px solid var(--accent); outline-offset: 4px; }
@@ -69,7 +69,7 @@ button { color: inherit; }
 .bookmark-hover-url { color: rgba(235,241,255,.82); font-size: 10px; line-height: 1.35; overflow-wrap: anywhere; word-break: break-word; }
 .bookmark.no-title .bookmark-title { display: none; }
 .bookmark.no-title .bookmark-overlay { opacity: .15; }
-.bookmark.no-image { background: radial-gradient(ellipse at 50% 20%, #60759b, #27344d 75%); }
+.bookmark.no-image { background: rgba(var(--tile-background-rgb, 39, 52, 77), var(--tile-background-opacity, 1)); }
 .add-tile { display: flex; justify-content: center; align-items: center; border: 1px dashed rgba(174,193,235,.5); color: var(--muted); background: rgba(120,140,185,.08); font-size: 46px; cursor: pointer; transition: .2s; }
 .add-tile:hover { color: var(--text); border-color: var(--accent); background: rgba(130,156,255,.12); transform: translateY(-3px); }
 .reflection-enabled .bookmark { -webkit-box-reflect: below var(--reflection-distance, 4px) linear-gradient(to bottom, transparent 0%, rgba(0,0,0,var(--reflection-alpha-1,.012)) 20%, rgba(0,0,0,var(--reflection-alpha-2,.03)) 50%, rgba(0,0,0,var(--reflection-alpha-3,.06)) 85%, rgba(0,0,0,var(--reflection-alpha-4,.075)) 100%); }
