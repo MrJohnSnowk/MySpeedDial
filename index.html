@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#171923">
   <title>MySpeedDial</title>
-  <link rel="stylesheet" href="css/style.css?v=20261225-v109">
+  <link rel="stylesheet" href="css/style.css?v=20261225-v110">
 </head>
 <body>
   <div class="page-shell">
     <header class="header">
-      <a class="logo" href="./" aria-label="MySpeedDial — головна">My <span>SpeedDial</span> <small class="app-version">(v1.0.9)</small></a>
+      <a class="logo" href="./" aria-label="MySpeedDial — головна">My <span>SpeedDial</span> <small class="app-version">(v1.0.10)</small></a>
       <div class="header-actions">
         <button class="button button-primary" id="settingsButton" type="button">⚙ Налаштування</button>
       </div>
@@ -91,6 +91,11 @@
               </div>
               <p class="help-text">Ширина сторінки автоматично підлаштовується під доступну ширину вікна браузера.</p>
               <label class="check-row"><input id="reflection" type="checkbox"> Легке віддзеркалення плиток</label>
+              <div class="field-grid reflection-controls">
+                <div><label for="reflectionDistance">Відстань від плитки, px</label><input id="reflectionDistance" type="number" min="0" max="30" step="1"></div>
+                <div><label for="reflectionOpacity">Насиченість віддзеркалення, %</label><input id="reflectionOpacity" type="number" min="0" max="100" step="5"></div>
+              </div>
+              <p class="help-text">Відстань визначає проміжок між плиткою та відображенням, а насиченість — наскільки помітним буде відображення. 0% — майже непомітне, 100% — максимальне.</p>
               <label class="check-row"><input id="showTileTitles" type="checkbox"> Показувати назви сайтів на плитках</label>
               <h3 style="margin-top:22px">Назва та інформація плитки</h3>
               <div class="field-grid">
@@ -133,6 +138,6 @@
   </div>
 
   <input id="quickImportFile" type="file" accept=".json,application/json" hidden>
-  <script src="js/app.js?v=20261225-v109" defer></script>
+  <script src="js/app.js?v=20261225-v110" defer></script>
 </body>
 </html>
