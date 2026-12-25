@@ -18,6 +18,8 @@
     tileRadius: 19,
     pageWidth: 1400,
     tileRatio: 1.15,
+    tileBackgroundColor: "#27344d",
+    tileBackgroundOpacity: 100,
     reflection: true,
     showTileTitles: true,
     tileTitleColor: "#ffffff",
@@ -151,7 +153,7 @@
 
     const incomingSettings = data.settings && typeof data.settings === "object" ? data.settings : {};
     const settings = { ...DEFAULT_SETTINGS };
-    ["theme", "backgroundColor", "accentColor", "backgroundImage", "tileWidth", "columns", "tileGap", "tileRadius", "pageWidth", "tileRatio", "reflection", "showTileTitles", "tileTitleColor", "tileTitleOpacity", "reflectionDistance", "reflectionOpacity"].forEach(key => {
+    ["theme", "backgroundColor", "accentColor", "backgroundImage", "tileWidth", "columns", "tileGap", "tileRadius", "pageWidth", "tileRatio", "tileBackgroundColor", "tileBackgroundOpacity", "reflection", "showTileTitles", "tileTitleColor", "tileTitleOpacity", "reflectionDistance", "reflectionOpacity"].forEach(key => {
       if (Object.prototype.hasOwnProperty.call(incomingSettings, key)) settings[key] = incomingSettings[key];
     });
     settings.theme = settings.theme === "light" ? "light" : "dark";
@@ -165,6 +167,8 @@
     settings.tileRadius = clampNumber(settings.tileRadius, 0, 40, DEFAULT_SETTINGS.tileRadius);
     settings.pageWidth = clampNumber(settings.pageWidth, 600, 2200, DEFAULT_SETTINGS.pageWidth);
     settings.tileRatio = [0.85,1,1.15,1.4].includes(Number(settings.tileRatio)) ? Number(settings.tileRatio) : DEFAULT_SETTINGS.tileRatio;
+    settings.tileBackgroundColor = /^#[0-9a-f]{6}$/i.test(settings.tileBackgroundColor) ? settings.tileBackgroundColor : DEFAULT_SETTINGS.tileBackgroundColor;
+    settings.tileBackgroundOpacity = clampNumber(settings.tileBackgroundOpacity, 0, 100, DEFAULT_SETTINGS.tileBackgroundOpacity);
     settings.reflection = Boolean(settings.reflection);
     settings.reflectionDistance = clampNumber(settings.reflectionDistance, 0, 30, DEFAULT_SETTINGS.reflectionDistance);
     settings.reflectionOpacity = clampNumber(settings.reflectionOpacity, 0, 100, DEFAULT_SETTINGS.reflectionOpacity);
@@ -249,6 +253,10 @@
     root.style.setProperty("--tile-gap", settings.tileGap + "px");
     root.style.setProperty("--tile-radius", settings.tileRadius + "px");
     root.style.setProperty("--tile-ratio", String(settings.tileRatio));
+    const tileBackgroundHex = settings.tileBackgroundColor || DEFAULT_SETTINGS.tileBackgroundColor;
+    const tileBackgroundRgb = [1, 3, 5].map(index => parseInt(tileBackgroundHex.slice(index, index + 2), 16)).join(", ");
+    root.style.setProperty("--tile-background-rgb", tileBackgroundRgb);
+    root.style.setProperty("--tile-background-opacity", String(Number(settings.tileBackgroundOpacity) / 100));
     const titleHex = settings.tileTitleColor || DEFAULT_SETTINGS.tileTitleColor;
     const titleRgb = [1, 3, 5].map(index => parseInt(titleHex.slice(index, index + 2), 16)).join(", ");
     root.style.setProperty("--tile-title-color", "rgba(" + titleRgb + ", " + (Number(settings.tileTitleOpacity) / 100) + ")");
@@ -776,7 +784,8 @@
     backgroundImage: "backgroundImage", tileWidth: "tileWidth", columns: "columns",
     tileTitleColor: "tileTitleColor", tileTitleOpacity: "tileTitleOpacity",
     tileGap: "tileGap", tileRadius: "tileRadius",
-    tileRatio: "tileRatio", reflection: "reflection", reflectionDistance: "reflectionDistance",
+    tileRatio: "tileRatio", tileBackgroundColor: "tileBackgroundColor", tileBackgroundOpacity: "tileBackgroundOpacity",
+    reflection: "reflection", reflectionDistance: "reflectionDistance",
     reflectionOpacity: "reflectionOpacity", showTileTitles: "showTileTitles"
   };
 
@@ -786,7 +795,7 @@
       const element = $(settingFields[key]);
       result[key] = element.type === "checkbox" ? element.checked : element.value;
     });
-    ["tileWidth", "columns", "tileGap", "tileRadius", "tileRatio", "tileTitleOpacity", "reflectionDistance", "reflectionOpacity"].forEach(key => {
+    ["tileWidth", "columns", "tileGap", "tileRadius", "tileRatio", "tileBackgroundOpacity", "tileTitleOpacity", "reflectionDistance", "reflectionOpacity"].forEach(key => {
       result[key] = Number(result[key]);
     });
     return result;
